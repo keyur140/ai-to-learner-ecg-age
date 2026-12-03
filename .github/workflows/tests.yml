@@ -1,0 +1,70 @@
+# Runs on every push and pull request. Uses synthetic data and mock learners only:
+# it never downloads PTB-XL and never touches the sealed confirmatory data.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lock:
+    name: Preregistration lock is intact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install numpy (needed by the hashing helpers)
+        run: pip install numpy==2.5.3
+      - name: Compare prereg, config, code and run script with prereg/LOCK.json
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(".")
+          sys.path.insert(0, "src")
+          from ai2human import repro
+          L = json.loads((root / "prereg/LOCK.json").read_text())
+          got = {
+              "prereg_digest": repro.tree_digest(repro.sha256_tree(root / "prereg", ("*.md",))),
+              "config_sha256": repro.sha256_file(root / "configs/study.yaml"),
+              "code_digest": repro.tree_digest(repro.sha256_tree(root / "src", ("*.py",))),
+              "run_script_sha256": repro.sha256_file(root / "run_study.py"),
+          }
+          bad = {k: (L[k], v) for k, v in got.items() if L[k] != v}
+          for k, v in got.items(): print(("OK  " if k not in bad else "FAIL"), k, v)
+          raise SystemExit(f"LOCK mismatch: {bad}" if bad else 0)
+          PY
+
+  smoke-and-tests:
+    name: Smoke run and test suite (synthetic data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install exact versions (CPU build of torch)
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.lock
+      - name: Smoke run (fake ECGs, mock learners)
+        run: python run_study.py smoke
+      - name: Self-checks of the smoke run
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          run = sorted(pathlib.Path("runs").glob("*_smoke"))[-1]
+          checks = json.loads((run / "checks.json").read_text())
+          for c in checks: print(c["id"], c["result"], c["check"])
+          bad = [c["id"] for c in checks if c["result"] != "pass"]
+          raise SystemExit(f"failed: {bad}" if bad else 0)
+          PY
+      - name: Test suite
+        run: pytest -q

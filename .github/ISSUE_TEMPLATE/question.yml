@@ -1,0 +1,11 @@
+name: Question about the method
+description: Ask about the design, the statistics or the preregistration
+labels: [question]
+body:
+  - type: textarea
+    id: q
+    attributes:
+      label: Your question
+      description: Please say which section of prereg/preregistration.md or which file it is about.
+    validations:
+      required: true

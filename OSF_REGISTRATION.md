@@ -40,4 +40,4 @@ All five were checked after archiving: the SHA-256 on OSF matches the local file
 
 ## Note on this repository after registration
 
-This file and `README.md` were edited after registration to add the OSF link. Every other file matches `PACKAGE_SHA256SUMS.txt`, which describes the registered package `ai2human_v1.0.1.zip`. To check them: `grep -v -e ./README.md PACKAGE_SHA256SUMS.txt | sha256sum -c`.
+After registration, files were only added or edited outside the locked set: `README.md`, `CITATION.cff`, this file, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.zenodo.json`, `.github/` and `docs/wiki/`, `docs/RELEASE_NOTES_v1.0.1.md`. Every other file matches `PACKAGE_SHA256SUMS.txt`, which describes the registered package `ai2human_v1.0.1.zip`. To check them: `grep -v -e ./README.md -e ./CITATION.cff PACKAGE_SHA256SUMS.txt | sha256sum -c`. The automatic `lock` check confirms on every push that the locked files are unchanged.
