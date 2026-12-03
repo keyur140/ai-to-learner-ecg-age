@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Preregistration on OSF
+    url: https://doi.org/10.17605/OSF.IO/S8RDX
+    about: The frozen plan, the pilot disclosure and the archived package.
+  - name: Discussions
+    url: https://github.com/keyur140/ai-to-learner-ecg-age/discussions
+    about: Ideas and open-ended questions.

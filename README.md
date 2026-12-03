@@ -11,6 +11,7 @@ A preregistered, fully computational study. No human participants.
 [![Pilot](https://img.shields.io/badge/pilot-exploratory%20only-CC79A7?style=for-the-badge)](pilot/README.md)
 [![OSF DOI](https://img.shields.io/badge/OSF%20DOI-10.17605%2FOSF.IO%2FS8RDX-0072B2?style=for-the-badge)](https://doi.org/10.17605/OSF.IO/S8RDX)
 
+[![tests](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml/badge.svg)](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-009E73)](LICENSE)
 [![Text: CC BY 4.0](https://img.shields.io/badge/text%20%26%20figures-CC%20BY%204.0-009E73)](https://creativecommons.org/licenses/by/4.0/)
 [![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-56B4E9)](requirements.txt)
@@ -152,6 +153,17 @@ The whole pipeline was also run on fake worlds where the right answer is known (
 | Holm family-wise error | 3.75% |
 | Expectations met across 6 fake worlds | 26 of 31 (each miss is listed in the [report](validation/VALIDATION_REPORT.pdf)) |
 | Two runs from scratch | byte-identical |
+
+---
+
+## 🤝 Get involved
+
+- 📖 **Wiki:** a guided tour of the design, the pilot and the integrity checks ([source pages in `docs/wiki/`](docs/wiki/Home.md)).
+- 🔁 **Re-run it** and tell us whether it matched: open a *Reproduction report* issue.
+- 🐞 Bugs and questions: the [issue templates](../../issues/new/choose). Ideas: [Discussions](../../discussions).
+- How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md). Conduct: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Security: [`SECURITY.md`](SECURITY.md).
+
+Every push runs the smoke run and tests on fake data, plus a check that the frozen files still match `prereg/LOCK.json` ([Actions](../../actions)).
 
 ---
 

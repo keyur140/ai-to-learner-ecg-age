@@ -22,3 +22,9 @@ keywords:
   - ECG
   - preregistration
   - open science
+repository-code: "https://github.com/keyur140/ai-to-learner-ecg-age"
+url: "https://doi.org/10.17605/OSF.IO/S8RDX"
+identifiers:
+  - type: doi
+    value: "10.17605/OSF.IO/S8RDX"
+    description: "OSF preregistration of this study (version 1.0.1 of the plan)"

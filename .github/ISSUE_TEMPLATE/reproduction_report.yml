@@ -1,0 +1,39 @@
+name: Reproduction report
+description: You re-ran part of the study. Tell us whether it matched, whatever the answer
+labels: [reproduction]
+body:
+  - type: dropdown
+    id: what
+    attributes:
+      label: What did you run?
+      options:
+        - python run_study.py smoke
+        - python run_study.py validate --quick
+        - python run_study.py validate (full)
+        - pytest -q
+        - python run_study.py verify on a published run folder
+        - Other (say below)
+    validations:
+      required: true
+  - type: dropdown
+    id: matched
+    attributes:
+      label: Did it match?
+      options:
+        - Yes, all self-checks passed and the numbers matched
+        - Partly (say what differed)
+        - No (say what differed)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Self-check results, any numbers that differed, and how long it took.
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Operating system, Python version, CPU or GPU, and how you installed (requirements.lock, Docker, other).
+    validations:
+      required: true

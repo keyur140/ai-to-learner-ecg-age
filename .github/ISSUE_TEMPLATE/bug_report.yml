@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in the code, the checks or the documents is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Files in `prereg/`, `configs/study.yaml`, `src/` and `run_study.py` are locked by the preregistration, so a fix there is logged as a deviation. Please do not paste tokens or keys.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        python run_study.py smoke
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Operating system, Python version, CPU or GPU, and the version in src/ai2human/__init__.py
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or error output
+      render: text
