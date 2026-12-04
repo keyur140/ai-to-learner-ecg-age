@@ -6,13 +6,16 @@
 
 A preregistered, fully computational study. No human participants.
 
+**A KP26 Research Lab project**
+
 [![Preregistration](https://img.shields.io/badge/preregistration-frozen%20v1.0.1-0072B2?style=for-the-badge)](prereg/preregistration.md)
 [![Status](https://img.shields.io/badge/confirmatory%20run-not%20yet%20done-E69F00?style=for-the-badge)](#-where-the-study-stands)
 [![Pilot](https://img.shields.io/badge/pilot-exploratory%20only-CC79A7?style=for-the-badge)](pilot/README.md)
 [![OSF DOI](https://img.shields.io/badge/OSF%20DOI-10.17605%2FOSF.IO%2FS8RDX-0072B2?style=for-the-badge)](https://doi.org/10.17605/OSF.IO/S8RDX)
 
 [![tests](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml/badge.svg)](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml)
-[![Code: MIT](https://img.shields.io/badge/code-MIT-009E73)](LICENSE)
+[![Code: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0--only-009E73)](LICENSE)
+[![Commercial licence](https://img.shields.io/badge/commercial-licence%20available-D55E00)](COMMERCIAL.md)
 [![Text: CC BY 4.0](https://img.shields.io/badge/text%20%26%20figures-CC%20BY%204.0-009E73)](https://creativecommons.org/licenses/by/4.0/)
 [![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-56B4E9)](requirements.txt)
 [![Data: PTB-XL](https://img.shields.io/badge/data-PTB--XL%201.0.3-56B4E9)](https://physionet.org/content/ptb-xl/1.0.3/)
@@ -22,9 +25,10 @@ A preregistered, fully computational study. No human participants.
 
 </div>
 
-**Author:** KEYUR SHAILESHKUMAR PATEL · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)<br>
+**Author:** KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent) · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)<br>
 MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK · Independent researcher<br>
-*Conducted independently; not an official Brunel University London project.*
+*Conducted independently; not an official Brunel University London project. KP26 Research Lab is the author's personal research name; it is not a registered company.*<br>
+**Lab contact:** [kp26.research.lab@gmail.com](mailto:kp26.research.lab@gmail.com)
 
 > [!IMPORTANT]
 > **What exists today, in plain words.** The plan for the study is written down and **frozen** (version 1.0.1, 27 November 2026), with SHA-256 fingerprints of the plan, the settings and the code in [`prereg/LOCK.json`](prereg/LOCK.json). It is registered on OSF: [doi.org/10.17605/OSF.IO/S8RDX](https://doi.org/10.17605/OSF.IO/S8RDX). The real test has **not been run yet**: it needs a GPU, and its test data (PTB-XL fold 10 and one recording device) are sealed and have never been opened. Everything with real data in this repository comes from an **exploratory pilot** on other folds and does not test any hypothesis.
@@ -171,7 +175,7 @@ Every push runs the smoke run and tests on fake data, plus a check that the froz
 
 The research questions, hypotheses and design choices are the author's; every judgment call is recorded in [`DECISIONS.md`](DECISIONS.md). The code and draft documents were written with help from an AI assistant (Claude, by Anthropic) under the author's direction and checked by the author. Separately, the study uses AI models as its objects of study.
 
-**Licence.** Code: [MIT](LICENSE). Text and figures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Version 1.0.1** (2026-11-27).
+**Licence.** Code: [AGPL-3.0-only](LICENSE), or a paid [commercial licence](COMMERCIAL.md). Text, figures and data outputs: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Version 1.0.1 and earlier stay MIT forever**, including the files locked by the preregistration; details in [`LICENSING.md`](LICENSING.md). Plan version **1.0.1** (2026-11-27).
 
 ---
 
