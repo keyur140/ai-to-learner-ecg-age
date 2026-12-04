@@ -8,6 +8,6 @@ This project follows the spirit of the [Contributor Covenant, version 2.1](https
 
 **Not acceptable.** Harassment, insults, personal or political attacks, sexualised language or images, publishing other people's private information, and any conduct that would be inappropriate in a professional setting.
 
-**Reporting.** Contact the maintainer, KEYUR SHAILESHKUMAR PATEL ([@keyur140](https://github.com/keyur140)), through GitHub. For anything sensitive, use a private channel rather than a public issue. All reports are handled confidentially.
+**Reporting.** Contact the maintainer, KEYUR SHAILESHKUMAR PATEL ([@keyur140](https://github.com/keyur140)), through GitHub, or at [kp26.research.lab@gmail.com](mailto:kp26.research.lab@gmail.com). For anything sensitive, email rather than opening a public issue. All reports are handled confidentially.
 
 **Enforcement.** The maintainer may remove, edit or reject comments, commits, issues and other contributions that break this code, and may warn or ban the people responsible, temporarily or permanently.

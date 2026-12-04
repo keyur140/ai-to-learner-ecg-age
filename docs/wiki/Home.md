@@ -13,4 +13,6 @@
 | [[FAQ]] | Short answers to common questions |
 | [[Glossary]] | The terms used, in plain words |
 
-**Author:** KEYUR SHAILESHKUMAR PATEL · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X) · MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK · Independent researcher. *Conducted independently; not an official Brunel University London project.*
+**A KP26 Research Lab project.** Lab contact: [kp26.research.lab@gmail.com](mailto:kp26.research.lab@gmail.com)
+
+**Author:** KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent) · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X) · MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK · Independent researcher. *Conducted independently; not an official Brunel University London project.*

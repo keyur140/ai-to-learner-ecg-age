@@ -4,7 +4,7 @@ title: "AI-to-learner knowledge transfer: a preregistered computational study on
 type: software
 version: "1.0.1"
 date-released: "2026-11-27"
-license: MIT
+license: AGPL-3.0-only
 authors:
   - given-names: "KEYUR SHAILESHKUMAR"
     family-names: "PATEL"
@@ -28,3 +28,7 @@ identifiers:
   - type: doi
     value: "10.17605/OSF.IO/S8RDX"
     description: "OSF preregistration of this study (version 1.0.1 of the plan)"
+contact:
+  - name: "KP26 Research Lab"
+    email: "kp26.research.lab@gmail.com"
+notes: "KP26 Research Lab is the author's personal research name (independent; not a registered company). Code: AGPL-3.0-only, or a commercial licence from the author (COMMERCIAL.md). Version 1.0.1 and earlier, including the files locked by the preregistration, remain under the MIT License. Conducted independently; not an official Brunel University London project."

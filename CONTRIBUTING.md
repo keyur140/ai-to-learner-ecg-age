@@ -25,4 +25,4 @@ Thank you for your interest. This is a **preregistered** study ([OSF, DOI 10.176
 
 PTB-XL and PTB-XL+ are CC BY 4.0 (Wagner et al., 2020; Strodthoff et al., 2023). They are downloaded from PhysioNet by the code and are not stored in this repository. Learner models keep their own licences.
 
-By contributing you agree that your code is released under the MIT License and your text under CC BY 4.0, like the rest of this repository, and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+By contributing you agree that your code is released under AGPL-3.0-only and your text under CC BY 4.0, like the rest of this repository, and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md). Because the author also offers a [commercial licence](COMMERCIAL.md), code contributions can only be merged if you agree in writing (a sentence in your pull request is enough) that the author may release your contribution under both AGPL-3.0 and the commercial licence.

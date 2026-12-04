@@ -1,15 +1,15 @@
 {
   "title": "AI-to-learner knowledge transfer: a preregistered computational study on ECG age",
   "upload_type": "software",
-  "description": "Code, frozen preregistration (version 1.0.1), synthetic validation and exploratory pilot for a preregistered computational study: can learners acquire a perceptual skill they never had (telling younger from older adults from an ECG) from cues extracted from an AI? No human participants; open-source language models and small neural networks are the learners. Preregistration: https://doi.org/10.17605/OSF.IO/S8RDX. Conducted independently; not an official Brunel University London project.",
+  "description": "Code, frozen preregistration (version 1.0.1), synthetic validation and exploratory pilot for a preregistered computational study: can learners acquire a perceptual skill they never had (telling younger from older adults from an ECG) from cues extracted from an AI? No human participants; open-source language models and small neural networks are the learners. Preregistration: https://doi.org/10.17605/OSF.IO/S8RDX. A KP26 Research Lab project (KP26 Research Lab is the author's personal research name; not a registered company). Code AGPL-3.0-only or commercial licence; version 1.0.1 and earlier remain MIT. Conducted independently; not an official Brunel University London project.",
   "creators": [
     {
       "name": "PATEL, KEYUR SHAILESHKUMAR",
       "orcid": "0009-0008-5261-043X",
-      "affiliation": "MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; Independent researcher"
+      "affiliation": "KP26 Research Lab (independent); MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK"
     }
   ],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "keywords": [
     "preregistration",
     "open science",
