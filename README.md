@@ -160,6 +160,10 @@ The whole pipeline was also run on fake worlds where the right answer is known (
 
 ---
 
+## 🔁 Reproduce or verify
+
+Exact commands, pinned model commits, frozen seeds and every SHA-256 fingerprint are in [`REPRODUCE.md`](REPRODUCE.md). Credits and licences of everything used are in [`NOTICE.md`](NOTICE.md). CI checks on every push that `REPRODUCE.md` still matches the lock.
+
 ## 🤝 Get involved
 
 - 📖 **Wiki:** a guided tour of the design, the pilot and the integrity checks ([source pages in `docs/wiki/`](docs/wiki/Home.md)).

@@ -41,6 +41,19 @@ jobs:
           raise SystemExit(f"LOCK mismatch: {bad}" if bad else 0)
           PY
 
+  repro-docs:
+    name: Reproducibility docs match the lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install PyYAML
+        run: pip install PyYAML==6.0.3
+      - name: REPRODUCE.md agrees with prereg/LOCK.json and configs/study.yaml
+        run: python scripts/check_repro_docs.py
+
   smoke-and-tests:
     name: Smoke run and test suite (synthetic data)
     runs-on: ubuntu-latest
