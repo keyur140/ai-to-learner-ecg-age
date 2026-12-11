@@ -12,6 +12,8 @@ A preregistered, fully computational study. No human participants.
 [![Status](https://img.shields.io/badge/confirmatory%20run-not%20yet%20done-E69F00?style=for-the-badge)](#-where-the-study-stands)
 [![Pilot](https://img.shields.io/badge/pilot-exploratory%20only-CC79A7?style=for-the-badge)](pilot/README.md)
 [![OSF DOI](https://img.shields.io/badge/OSF%20DOI-10.17605%2FOSF.IO%2FS8RDX-0072B2?style=for-the-badge)](https://doi.org/10.17605/OSF.IO/S8RDX)
+[![Zenodo DOI](https://zenodo.org/badge/1474807967.svg)](https://zenodo.org/badge/latestdoi/1474807967)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/keyur140/ai-to-learner-ecg-age/badge)](https://scorecard.dev/viewer/?uri=github.com/keyur140/ai-to-learner-ecg-age)
 
 [![tests](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml/badge.svg)](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml)
 [![Code: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0--only-009E73)](LICENSE)
