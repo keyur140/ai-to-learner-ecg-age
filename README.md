@@ -18,6 +18,7 @@ A preregistered, fully computational study. No human participants.
 [![OSF DOI](https://img.shields.io/badge/OSF%20DOI-10.17605%2FOSF.IO%2FS8RDX-0072B2?style=for-the-badge)](https://doi.org/10.17605/OSF.IO/S8RDX)
 [![Zenodo DOI](https://zenodo.org/badge/1474807967.svg)](https://zenodo.org/badge/latestdoi/1474807967)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/keyur140/ai-to-learner-ecg-age/badge)](https://scorecard.dev/viewer/?uri=github.com/keyur140/ai-to-learner-ecg-age)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18014/badge)](https://www.bestpractices.dev/projects/18014)
 
 [![tests](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml/badge.svg)](https://github.com/keyur140/ai-to-learner-ecg-age/actions/workflows/tests.yml)
 [![Code: AGPL-3.0](https://img.shields.io/badge/code-AGPL--3.0--only-009E73)](LICENSE)
