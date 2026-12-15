@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG age study: live results</title>
+<meta name="description" content="Live ledger of a preregistered study: can an AI's cues teach learners to tell younger from older adults from an ECG? Promises made before the data, and what was found.">
+<meta name="theme-color" content="#0072B2">
+<style>
+:root{
+  --bg:#f7f8fb; --card:#ffffff; --ink:#18202b; --muted:#5a6575; --line:#e2e6ee;
+  --none:#8a8a8a; --fb:#0072B2; --cue:#D55E00; --scr:#009E73; --sky:#56B4E9; --amber:#E69F00; --pink:#CC79A7;
+  --ok:#009E73; --no:#D55E00; --wait:#6b7280;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f141b; --card:#17202b; --ink:#e8edf4; --muted:#9aa6b6; --line:#2a3544; --none:#a8a8a8; --fb:#3d9ae0; --wait:#9aa6b6; }
+}
+:root[data-theme="dark"]{ --bg:#0f141b; --card:#17202b; --ink:#e8edf4; --muted:#9aa6b6; --line:#2a3544; --none:#a8a8a8; --fb:#3d9ae0; --wait:#9aa6b6; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--fb)}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px 48px}
+header{background:linear-gradient(135deg,#0072B2 0%,#56B4E9 55%,#009E73 100%);color:#fff;padding:28px 16px 34px}
+header .wrap{padding-bottom:0}
+header h1{margin:6px 0 8px;font-size:clamp(1.5rem,4.5vw,2.3rem);line-height:1.2}
+header p{margin:0;max-width:680px;opacity:.95}
+.tag{display:inline-block;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,.2);padding:3px 10px;border-radius:99px}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:8px 16px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:.9rem;padding:6px 12px;border-radius:99px;background:var(--bg)}
+nav a:hover{background:var(--line)}
+section{margin-top:28px}
+h2{font-size:1.3rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.stat b{display:block;font-size:1.6rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.88rem}
+.status{display:flex;align-items:center;gap:10px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px rgba(230,159,0,.25);flex:none}
+.ledger{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:12px 14px}
+.row.primary{border-left-color:var(--cue)}
+.row .id{font-weight:800;font-size:1.15rem}
+.row .plain{font-weight:600}
+.row .claim{color:var(--muted);font-size:.9rem}
+.pill{font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;color:#fff;background:var(--wait)}
+.pill.ok{background:var(--ok)} .pill.no{background:var(--no)} .pill.mid{background:var(--amber);color:#111}
+.role{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin:6px 0 10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.note{border-left:4px solid var(--amber);padding:10px 14px;background:var(--card);border-radius:8px;font-size:.93rem}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:.88rem;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:99px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--fb);border-color:var(--fb);color:#fff}
+code,.hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--sky);color:#fff;font-weight:700;display:grid;place-items:center;font-size:.85rem}
+.steps li.done::before{content:"✓";background:var(--ok)}
+.steps li.now::before{background:var(--amber)}
+footer{color:var(--muted);font-size:.85rem;margin-top:36px}
+@media (max-width:560px){ .row{grid-template-columns:44px 1fr} .row .pill{grid-column:2;justify-self:start} }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="tag">Preregistered · open science</span>
+    <h1>🫀 Can an AI teach what it sees in a heartbeat?</h1>
+    <p>An AI can tell from an ECG whether someone is younger (39 or under) or older (65 or over). We test whether its hidden strategy can be turned into a few plain cues that teach learners who start at chance. Every promise was made public before the real test. This page shows each promise next to what was found.</p>
+  </div>
+</header>
+<nav><div class="wrap">
+  <a href="#status">Status</a><a href="#ledger">Ledger</a><a href="#pilot">Pilot</a><a href="#ai">The AI</a><a href="#fair">Is it fair?</a><a href="#verify">Verify</a>
+</div></nav>
+
+<main class="wrap">
+  <section id="status">
+    <h2>📍 Where the study stands</h2>
+    <p class="sub">Updated automatically from the files in the repository.</p>
+    <div class="card">
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">Loading…</span></div>
+      <ol class="steps" style="margin-top:14px">
+        <li class="done">Plan, code and 17 self-checks written</li>
+        <li class="done">Tested on fake worlds with known answers</li>
+        <li class="done">Exploratory pilot on real ECGs (test data kept sealed)</li>
+        <li class="done" id="stepReg">Plan frozen and registered on OSF</li>
+        <li class="now" id="stepRun">Confirmatory run on sealed data (needs a GPU)</li>
+        <li id="stepRep">Results filled in here, good or bad</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="ledger">
+    <h2>📒 The ledger: promised vs found</h2>
+    <p class="sub">Each line is a hypothesis exactly as registered. The result appears only after the confirmatory run, read from its output files.</p>
+    <div class="ledger" id="ledgerRows"></div>
+  </section>
+
+  <section id="pilot">
+    <h2>🧪 What the pilot showed (exploratory)</h2>
+    <p class="sub">One language model (Qwen2.5-3B), 30 learners per group, practice folds only. Bias-corrected accuracy; the dashed line is chance (50%).</p>
+    <div class="note">⚠️ <b>Not the answer.</b> The pilot was used to fix the method, so it cannot test the hypotheses. In it, practice with feedback helped a lot, and the AI's cues did <b>not</b> beat feedback alone. The registered test will show whether that holds with 3 models and 1,002 learners per group.</div>
+    <div class="card chart" style="margin-top:12px">
+      <div class="tabs" role="group" aria-label="Pilot run">
+        <button aria-pressed="true" data-run="llm">Real measurement names</button>
+        <button aria-pressed="false" data-run="llm_blinded">Blinded names</button>
+      </div>
+      <div class="legend" id="legA"></div>
+      <div id="chartA"></div>
+    </div>
+  </section>
+
+  <section id="ai">
+    <h2>🤖 How good is the AI, and do its cues survive?</h2>
+    <p class="sub">Accuracy on the pilot test fold (610 ECGs); the grey line is chance (50%). The six cue rules keep most of the AI's skill; the placebo rules sit near chance, as designed.</p>
+    <div class="card chart"><div id="chartB"></div></div>
+  </section>
+
+  <section id="fair">
+    <h2>✅ Is the test fair?</h2>
+    <p class="sub">4,000 simulated studies per point at full size. How often H1 says "yes" for each true difference.</p>
+    <div class="card chart">
+      <div class="legend"><span><i style="background:var(--sky)"></i>Welch test alone</span><span><i style="background:var(--cue)"></i>H1 rule (p &lt; 0.05 and ≥ 3 points)</span></div>
+      <div id="chartC"></div>
+      <p class="sub" style="margin:8px 0 0" id="fairText"></p>
+    </div>
+  </section>
+
+  <section id="verify">
+    <h2>🔒 Check it yourself</h2>
+    <p class="sub">If any of these fingerprints changes, the study refuses to run.</p>
+    <div class="card">
+      <table id="lockTable"><tr><td>Loading…</td></tr></table>
+      <p style="margin:12px 0 0">Registration: <a id="doi" href="https://doi.org/10.17605/OSF.IO/S8RDX">10.17605/OSF.IO/S8RDX</a> · Code: <a href="https://github.com/keyur140/ai-to-learner-ecg-age">GitHub</a> · Exact commands: <a href="https://github.com/keyur140/ai-to-learner-ecg-age/blob/main/REPRODUCE.md">REPRODUCE.md</a> · Checksums of this page: <a href="SHA256SUMS.txt">SHA256SUMS.txt</a></p>
+    </div>
+  </section>
+
+  <footer>
+    KEYUR SHAILESHKUMAR PATEL (<a href="https://orcid.org/0009-0008-5261-043X">ORCID 0009-0008-5261-043X</a>), KP26 Research Lab (independent). Conducted independently; not an official Brunel University London project. Text and figures CC BY 4.0. Data: PTB-XL and PTB-XL+ (PhysioNet, CC BY 4.0). Not a medical device.
+  </footer>
+</main>
+
+<script>
+const G = {none:"var(--none)", fb:"var(--fb)", cue:"var(--cue)", scr:"var(--scr)"};
+const GROUPS = [["no_training","No training",G.none],["feedback_only","Feedback only",G.fb],["cue_training","AI cues",G.cue],["scrambled_cues","Scrambled cues",G.scr]];
+const TESTS = [["pre","Before"],["post","After"],["delayed","Delayed"],["transfer","New device"]];
+const cw = id => Math.max(340, Math.min(640, document.getElementById(id).clientWidth || 640));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const get = p => fetch(p, {cache:"no-store"}).then(r => { if(!r.ok) throw new Error(p); return r.json(); });
+
+function grouped(data,W){
+  const H=300,L=40,B=40,T=14, cw=(W-L-8)/TESTS.length, bw=cw/5.2;
+  const y=v=>T+(H-T-B)*(1-(v-30)/60);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy by group and test">`;
+  for(const v of [30,40,50,60,70,80,90]){s+=`<line x1="${L}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===50?'stroke-dasharray="4 4" stroke="var(--muted)"':""}/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${v}%</text>`;}
+  TESTS.forEach(([t,lab],i)=>{
+    const x0=L+i*cw+cw*0.1;
+    GROUPS.forEach(([g,gl,c],j)=>{const v=data[g][t];const x=x0+j*bw*1.05;
+      s+=`<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(30)-y(v)}" rx="3" fill="${c}"><title>${gl}, ${lab}: ${v}%</title></rect>`;
+      if(t==="post") s+=`<text x="${x+bw/2}" y="${y(v)-4}" font-size="${W<500?8.5:10}" text-anchor="middle" fill="var(--ink)">${v}</text>`;});
+    s+=`<text x="${L+i*cw+cw/2}" y="${H-14}" font-size="12" text-anchor="middle" fill="var(--ink)" ${t==="post"?'font-weight="700"':""}>${lab}</text>`;
+  });
+  return s+`</svg>`;
+}
+function hbars(obj,W){
+  const cols=["var(--fb)","var(--sky)","var(--amber)","var(--cue)","var(--scr)"];
+  const e=Object.entries(obj), rh=46, H=e.length*rh+10, L=8, x=v=>L+(W-L-60)*v/100;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Accuracy of the AI, baselines and cue rules"><line x1="${x(50)}" x2="${x(50)}" y1="0" y2="${H}" stroke="var(--line)" stroke-width="2"/>`;
+  e.forEach(([k,v],i)=>{const yy=i*rh+6;
+    s+=`<text x="${L}" y="${yy+12}" font-size="12" fill="var(--ink)">${esc(k)}</text><rect x="${L}" y="${yy+18}" width="${x(v)-L}" height="18" rx="4" fill="${cols[i%5]}"/><text x="${x(v)+6}" y="${yy+32}" font-size="12" font-weight="700" fill="var(--ink)">${v.toFixed(1)}%</text>`;});
+  return s+`</svg>`;
+}
+function power(curve,W){
+  const H=260,L=44,B=36,T=10, xs=curve.map(r=>r.true_diff*100), mx=Math.max(...xs);
+  const X=v=>L+(W-L-12)*v/mx, Y=v=>T+(H-T-B)*(1-v/100);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Power curve">`;
+  for(const v of [0,25,50,75,100]) s+=`<line x1="${L}" x2="${W-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${v}%</text>`;
+  for(const v of [0,2,3,4,6,8,10]) if(v<=mx) s+=`<text x="${X(v)}" y="${H-16}" font-size="11" text-anchor="middle" fill="var(--muted)">${v}</text>`;
+  s+=`<text x="${(W+L)/2}" y="${H-2}" font-size="11" text-anchor="middle" fill="var(--muted)">true difference, accuracy points</text>`;
+  s+=`<line x1="${X(3)}" x2="${X(3)}" y1="${T}" y2="${H-B}" stroke="var(--amber)" stroke-dasharray="4 4"/>`;
+  for(const [k,c] of [["p_below_alpha","var(--sky)"],["H1_rule","var(--cue)"]]){
+    const pts=curve.map(r=>`${X(r.true_diff*100)},${Y(r[k]*100)}`).join(" ");
+    s+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3"/>`+curve.map(r=>`<circle cx="${X(r.true_diff*100)}" cy="${Y(r[k]*100)}" r="3.5" fill="${c}"><title>${r.true_diff*100} points: ${(r[k]*100).toFixed(1)}%</title></circle>`).join("");
+  }
+  return s+"</svg>";
+}
+function verdict(r){
+  if(!r) return ['wait','🔒 Sealed'];
+  return r.supported ? ['ok','✅ Supported'] : (r.label==='equivalent' ? ['no','➖ No effect'] : ['mid','❔ '+esc(r.label||'Not supported')]);
+}
+
+Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.json")]).then(([led,fig,lock])=>{
+  const run=led.confirmatory_run, done=run.status==="done";
+  document.getElementById("statusText").textContent = done
+    ? `Confirmatory run finished ${run.finished_utc}. Results below.`
+    : `Plan registered ${led.registered.date}. Confirmatory data still sealed; the real test has not been run yet.`;
+  if(done){document.getElementById("dot").style.background="var(--ok)";document.getElementById("stepRun").className="done";document.getElementById("stepRep").className="done";}
+  document.getElementById("ledgerRows").innerHTML = led.hypotheses.map(h=>{const [cls,txt]=verdict(h.result);
+    const det=h.result&&h.result.summary?`<div class="claim">${esc(h.result.summary)}</div>`:"";
+    return `<div class="row ${h.role==='primary'?'primary':''}"><div class="id">${h.id}</div><div><div class="role">${h.role==="primary"?"⭐ primary":"secondary"}</div><div class="plain">${esc(h.plain)}</div><div class="claim">Registered: “${esc(h.claim)}”</div>${det}</div><span class="pill ${cls}">${txt}</span></div>`;}).join("");
+  document.getElementById("legA").innerHTML = GROUPS.map(([,l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("");
+  const draw=k=>document.getElementById("chartA").innerHTML=grouped(fig[k],cw("chartA"));
+  draw("llm");
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(o=>o.setAttribute("aria-pressed",o===b));draw(b.dataset.run);});
+  document.getElementById("chartB").innerHTML = hbars(fig.benchmarks_accuracy,cw("chartB"));
+  document.getElementById("chartC").innerHTML = power(fig.power_curve,cw("chartC"));
+  const p0=fig.power_curve.find(r=>r.true_diff===0), p3=fig.power_curve.find(r=>r.true_diff===0.03);
+  document.getElementById("fairText").textContent = `With no true effect, the H1 rule said yes ${(p0.H1_rule*100).toFixed(2)}% of the time (the Welch test alone: ${(p0.p_below_alpha*100).toFixed(1)}%). At a true 3-point effect it says yes ${(p3.H1_rule*100).toFixed(1)}% of the time.`;
+  const names={prereg_digest:"Plan + pilot disclosure",config_sha256:"Settings",code_digest:"Code",run_script_sha256:"Run script"};
+  document.getElementById("lockTable").innerHTML = `<tr><th>Locked</th><td>${esc(lock.locked_utc)} (version ${esc(lock.version)})</td></tr>`+Object.entries(names).map(([k,n])=>`<tr><th>${n}</th><td class="hash">${esc(lock[k])}</td></tr>`).join("");
+}).catch(e=>{document.getElementById("statusText").textContent="Could not load the data files ("+e.message+").";});
+</script>
+</body>
+</html>

@@ -167,6 +167,10 @@ The whole pipeline was also run on fake worlds where the right answer is known (
 
 ---
 
+## 📒 Live results page
+
+The ledger of every preregistered hypothesis, next to what was found, is at **[keyur140.github.io/ai-to-learner-ecg-age](https://keyur140.github.io/ai-to-learner-ecg-age/)**. It reads its numbers from the repository files, and the results appear there only after the confirmatory run.
+
 ## 🔁 Reproduce or verify
 
 Exact commands, pinned model commits, frozen seeds and every SHA-256 fingerprint are in [`REPRODUCE.md`](REPRODUCE.md). Credits and licences of everything used are in [`NOTICE.md`](NOTICE.md). CI checks on every push that `REPRODUCE.md` still matches the lock.

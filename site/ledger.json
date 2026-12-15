@@ -1,0 +1,14 @@
+{
+  "_note": "Hypotheses copied word for word from prereg/preregistration.md v1.0.1, section 2. 'result' stays null until the confirmatory run; it is then filled from analysis_llm.json / analysis_nets.json of that run, never by hand.",
+  "registered": {"doi": "10.17605/OSF.IO/S8RDX", "url": "https://osf.io/s8rdx/", "date": "2026-11-27"},
+  "confirmatory_run": {"status": "sealed", "run_id": null, "finished_utc": null},
+  "hypotheses": [
+    {"id": "H1", "role": "primary", "claim": "On the post-test with new ECGs, mean accuracy is higher with AI-cue training than with feedback-only practice, by at least 3 accuracy points.", "plain": "Do the AI's cues teach better than practice with feedback alone?", "result": null},
+    {"id": "H2", "role": "secondary", "claim": "Post-test: AI-cue training > no training.", "plain": "Do the AI's cues beat no training at all?", "result": null},
+    {"id": "H3", "role": "secondary", "claim": "Post-test: feedback-only > no training.", "plain": "Does practice with feedback beat no training?", "result": null},
+    {"id": "H4", "role": "secondary", "claim": "Delayed test after an interference task: AI-cue training > feedback-only.", "plain": "Is the AI's lesson remembered better after a distraction?", "result": null},
+    {"id": "H5", "role": "secondary", "claim": "ECGs from a held-out recording device: AI-cue training > feedback-only.", "plain": "Does the lesson still work on ECGs from a machine never seen before?", "result": null},
+    {"id": "H6", "role": "secondary", "claim": "Gain (post minus pre): AI-cue training > feedback-only.", "plain": "Do learners improve more with the AI's cues?", "result": null},
+    {"id": "H7", "role": "secondary", "claim": "Post-test: AI-cue training > scrambled-cue training (a placebo lesson in the same format).", "plain": "Is it the AI's content that helps, not just having a lesson?", "result": null}
+  ]
+}

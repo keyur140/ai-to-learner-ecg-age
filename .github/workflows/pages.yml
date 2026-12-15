@@ -1,0 +1,48 @@
+# Publishes the live results page (site/) to GitHub Pages.
+# The page reads its numbers from files in the repository at build time:
+# site/ledger.json, docs/figures/figure_numbers.json and prereg/LOCK.json. Nothing is typed in by hand.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/figures/**", "prereg/LOCK.json", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the page and its data files
+        run: |
+          mkdir -p _site/data _site/figures
+          cp site/* _site/
+          cp docs/figures/figure_numbers.json prereg/LOCK.json _site/data/
+          cp docs/figures/*.png _site/figures/
+          (cd _site && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
