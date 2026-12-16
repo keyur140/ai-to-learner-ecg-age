@@ -102,10 +102,10 @@ flowchart LR
 | --- | --- |
 | Plan + pilot disclosure (`prereg/*.md`) | `26081e90a8882ad5a29825a0902e95df927c9f2757568d711e135f2fb4668d3c` |
 | Settings (`configs/study.yaml`) | `4c548d8a459ab1772a6b916b6c6b49b0b89b3fa60711646c8d4558de94747e48` |
-| Code (`src/**/*.py`) | `7c4ea7200b3661dbb6751772372fad21e3307f8770487634bf90f3ed339dbfbe` |
+| Code (`src/**/*.py`) | `7a3587759c25dd741b8f16d9dc8784128fafa5b88d56df0c44ed517b17c719b6` |
 | Run script (`run_study.py`) | `e44176b4deb881402c5ee6d642a6b89385b0a24facd7219e6ab187324a2b3c72` |
 
-Locked at 2026-11-27T19:17:38Z (version 1.0.1; the 1.0.0 lock it replaces is kept in [`freeze_audit/`](freeze_audit/)). If any of these files change, `python run_study.py run` stops.
+Re-locked at 2026-12-16T00:56:25Z as software 1.0.2, after a one-line fix to the code (declared deviation 1, see [`DEVIATIONS.md`](DEVIATIONS.md) and ISSUES.md P26). The plan, settings and run script are unchanged and keep the fingerprints registered on OSF; only the code fingerprint is new. The registered 1.0.1 lock and the 1.0.0 lock are kept in [`freeze_audit/`](freeze_audit/). If any of these files change, `python run_study.py run` stops.
 
 ---
 

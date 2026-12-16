@@ -6,4 +6,4 @@ Any change made after `python run_study.py freeze` is listed here, with the date
 
 | # | Date | What changed | Why | Seen any confirmatory results before the change? |
 | --- | --- | --- | --- | --- |
-| - | - | None yet (preregistration not locked) | - | - |
+| 1 | 2026-12-15 | Software 1.0.2: one line in `src/ai2human/llm_backends.py` (`old.crop(n)` became `old.crop(n - len(old_ids))`) and the version number; `prereg/LOCK.json` re-written with the new code fingerprint. The registered plan (`prereg/*.md`), the settings (`configs/study.yaml`) and `run_study.py` are unchanged, and their fingerprints are the same as in the registered 1.0.1 lock. | With the locked transformers 5.20.2, `DynamicCache.crop()` accepts only a negative number of tokens to remove, so the prompt cache switched itself off and the plain fallback ran out of memory on a 15 GB GPU (ISSUES.md P26). The fix keeps the same computation: every run checks the cache against the plain path (pilot-mode test on folds 1-9: difference 0.0000). Author's decision D21. | No. Found in a pilot-mode test on folds 1-9; the confirmatory test fold and held-out device are still sealed. |
