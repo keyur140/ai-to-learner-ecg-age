@@ -2,6 +2,14 @@
 
 *AI-to-learner knowledge transfer study (ECG age). Author: KEYUR SHAILESHKUMAR PATEL (ORCID https://orcid.org/0009-0008-5261-043X).*
 
+## 1.0.2 (2026-12-15): prompt-cache fix for transformers 5.x (declared deviation)
+
+- P26: `llm_backends._prefill` called `DynamicCache.crop(n)` with a positive number. The locked transformers 5.20.2 accepts only a negative number (tokens to remove), so the call raised, the prompt cache switched off, and the plain fallback asked for about 30 GB of GPU memory on a 15 GB Tesla T4. Now `crop(n - len(old_ids))`, which keeps the same first `n` tokens. Found in a GPU test on Kaggle in pilot mode (folds 1-9); with the fix, 24 Qwen2.5-3B learners ran on a T4 with no memory errors and the built-in check matched cache and plain path exactly (difference 0.0000).
+- New test `test_prefix_cache_reuse_crops_to_common_prefix` (tiny random Qwen2 model, nothing downloaded): a reused, cropped cache equals a fresh one.
+- `src/ai2human/llm_backends.py` is now AGPL-3.0-only (changed after 1.0.1; the 1.0.1 version stays MIT).
+- Re-locked: `prereg/LOCK.json` has a new code fingerprint; the plan, settings and run-script fingerprints are unchanged. The registered 1.0.1 lock is kept in `freeze_audit/LOCK_v1.0.1_registered.json`. Declared in `DEVIATIONS.md` (deviation 1) and decided by the author (D21), before any confirmatory data were seen.
+- P27 disclosed: on a GPU the five teachers voted slightly differently on cues than on CPU for the same pilot folds.
+
 ## 1.0.1 (2026-11-27): one outdated phrase corrected, re-frozen
 
 - P25: section 5 of the preregistration, "Data exclusion", still said "the gate and collapse rules", although since D15 (version 0.4.1) the flat rule decides which models count, as sections 4 and 5 already say. Changed to "the gate and flat rules". No rule, number or code changed. Found while mapping the plan onto the OSF form, before OSF submission and before any confirmatory data were seen. The author chose to fix it and re-freeze (D20).

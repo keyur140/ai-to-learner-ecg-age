@@ -8,7 +8,7 @@ CI job **"Reproducibility docs match the lock"** fails if this page ever disagre
 
 | Item | Value |
 | --- | --- |
-| Plan version | 1.0.1 (locked 2026-11-27T19:17:38Z) |
+| Plan version | 1.0.1 (registered 2026-11-27); software 1.0.2 (re-locked 2026-12-16T00:56:25Z, declared deviation 1 in [DEVIATIONS.md](DEVIATIONS.md)) |
 | OSF preregistration | https://osf.io/s8rdx/ (DOI [10.17605/OSF.IO/S8RDX](https://doi.org/10.17605/OSF.IO/S8RDX)) |
 | Release package | `ai2human_v1.0.1.zip`, SHA-256 `9496c42a139339d01c22d86602c023fea53eb434ab2e3c6ed3efe18c610356be` (archived on OSF) |
 
@@ -18,7 +18,7 @@ CI job **"Reproducibility docs match the lock"** fails if this page ever disagre
 | --- | --- |
 | prereg_digest | `26081e90a8882ad5a29825a0902e95df927c9f2757568d711e135f2fb4668d3c` |
 | config_sha256 | `4c548d8a459ab1772a6b916b6c6b49b0b89b3fa60711646c8d4558de94747e48` |
-| code_digest | `7c4ea7200b3661dbb6751772372fad21e3307f8770487634bf90f3ed339dbfbe` |
+| code_digest | `7a3587759c25dd741b8f16d9dc8784128fafa5b88d56df0c44ed517b17c719b6` |
 | run_script_sha256 | `e44176b4deb881402c5ee6d642a6b89385b0a24facd7219e6ab187324a2b3c72` |
 
 ## 2. Open-weight learner models (pinned Hugging Face commits)

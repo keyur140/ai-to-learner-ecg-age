@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "locked_utc": "2026-11-27T19:17:38Z",
+  "version": "1.0.2",
+  "locked_utc": "2026-12-16T00:56:25Z",
   "prereg_files": {
     "PILOT_DISCLOSURE.md": "d8afd251d8b5cabd2592b27e604dcc0e3b757d8b34c05fc10b775f959f9bf870",
     "preregistration.md": "8ced161b7835ebd879d2a60eeac6805668e7f64f0225e7792e14ffe340e5a5be"
@@ -8,7 +8,7 @@
   "prereg_digest": "26081e90a8882ad5a29825a0902e95df927c9f2757568d711e135f2fb4668d3c",
   "config_sha256": "4c548d8a459ab1772a6b916b6c6b49b0b89b3fa60711646c8d4558de94747e48",
   "code_files": {
-    "ai2human/__init__.py": "fff430e53cb95487dd77ba55e1d563f5277a28082b1ab0bd940ebec9659ef766",
+    "ai2human/__init__.py": "477211b8f91ba1030c5e5ae976a1c048a034b3b7b064e6ea4c6becd02f803862",
     "ai2human/analysis.py": "1180ad367db15f384e754221ff4d3d5622541ef13d65afc3ed87d66fbdde9911",
     "ai2human/checks.py": "704e3c15bd73bb6bf02a3e36baa279ce11d2bda08c9e7323e5841b3fa624311a",
     "ai2human/cohort.py": "e1776b7b33b35c359ac937b5378f60abe2fcd6513dae9c9a046ebd3e504ecc6f",
@@ -16,7 +16,7 @@
     "ai2human/data.py": "e75a30a3b315e55ff05f9cc889760a53d4124e1d7b299f64682b726269bd27b7",
     "ai2human/exp_llm.py": "c4b612a01c26daef84ad765b3d9fa3e4639aaeaefb8251405f5441ea50aec619",
     "ai2human/exp_nets.py": "1f21e0c2ae36e3da71ee6e3e51243aee17b4ee76883dc885e8dd5bbd0e09d0ca",
-    "ai2human/llm_backends.py": "c99601d0aaf24e67bd956b42d4d06a92c6e320a255e114f2d887fd4085292fb2",
+    "ai2human/llm_backends.py": "dd23f72f0569e2547901ddcaa72bd92bbc8382a189f0dfbffe7454a7f1f62f33",
     "ai2human/models.py": "09a675b7bda7445af5d97e0854ef94aa2d4ee662edf1e1af6f66a09f9a6dc98e",
     "ai2human/pdf_report.py": "bf0fe087557a2395a8dbe37176c4e509213b504bdd0e9d9d2e03cbfb52362e4a",
     "ai2human/pipeline.py": "28369bdf0e0de526430b6e0dfe04e28e04074fd725f4b1722684d452adfe57d1",
@@ -30,6 +30,6 @@
     "ai2human/validate.py": "537f950456430352e615db0942bcc6da64aa08b4706a341dbe14d959fc82b16b",
     "ai2human/validation_report.py": "d8c64e083cf56d5d992b38495ba6bb6ae6e7855b9ce5466f3e036ae37d69b0c9"
   },
-  "code_digest": "7c4ea7200b3661dbb6751772372fad21e3307f8770487634bf90f3ed339dbfbe",
+  "code_digest": "7a3587759c25dd741b8f16d9dc8784128fafa5b88d56df0c44ed517b17c719b6",
   "run_script_sha256": "e44176b4deb881402c5ee6d642a6b89385b0a24facd7219e6ab187324a2b3c72"
 }

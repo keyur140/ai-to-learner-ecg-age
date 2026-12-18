@@ -178,3 +178,31 @@ def test_probe_counts_a_direction_only_when_both_orderings_agree():
     # a model that always answers "A" says P(higher) = 0.99 with A = higher and 0.01 with A = lower
     assert probe_known(0.99, 1 - 0.99) == 0
     assert probe_known(0.9, 0.8) == 1 and probe_known(0.2, 0.1) == -1
+
+
+def test_prefix_cache_reuse_crops_to_common_prefix():
+    """P26: with transformers 5.x, reusing the prompt cache for a prompt that shares only part of the
+    previous prompt must crop the cache (crop takes a negative number) and give the same cache as a
+    fresh prefill. Uses a tiny randomly initialised Qwen2 model; nothing is downloaded."""
+    import torch
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+    from ai2human.llm_backends import HFBackend
+
+    torch.manual_seed(0)
+    cfg = Qwen2Config(vocab_size=128, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                      num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=512)
+    model = Qwen2ForCausalLM(cfg).eval()
+    b = object.__new__(HFBackend)
+    b.torch, b.model, b.dev, b.prefill_chunk = torch, model, torch.device("cpu"), 16
+    b.reuse_cache, b._kept = True, None
+    first = list(range(1, 101))                       # 100 tokens
+    second = list(range(1, 81)) + [7] * 30            # shares 80 tokens, then differs
+    b._prefill(first)
+    reused = b._prefill(second)                       # must crop 100 -> 80, then add 30
+    assert reused.get_seq_length() == len(second)
+    b.reuse_cache, b._kept = False, None
+    fresh = b._prefill(second)
+    for layer in range(cfg.num_hidden_layers):
+        k1, v1 = reused.layers[layer].keys, reused.layers[layer].values
+        k2, v2 = fresh.layers[layer].keys, fresh.layers[layer].values
+        assert torch.allclose(k1, k2, atol=1e-5) and torch.allclose(v1, v2, atol=1e-5)
