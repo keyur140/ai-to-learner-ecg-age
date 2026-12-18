@@ -68,7 +68,7 @@ python run_study.py run
 python run_study.py verify runs/<run_id>                    # re-hash every output
 ```
 
-In this repository, files added or changed after registration (README.md, CITATION.cff, LICENSE, Dockerfile) are listed in [`OSF_REGISTRATION.md`](OSF_REGISTRATION.md), with the command to check all the others.
+In this repository, files added or changed after registration (README.md, CITATION.cff, LICENSE, Dockerfile, ISSUES.md) are listed in [`OSF_REGISTRATION.md`](OSF_REGISTRATION.md), with the command to check all the others.
 
 ## 6. Every run is self-describing
 
