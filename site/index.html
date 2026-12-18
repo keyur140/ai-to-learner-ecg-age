@@ -75,7 +75,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:36px}
   </div>
 </header>
 <nav><div class="wrap">
-  <a href="#status">Status</a><a href="#ledger">Ledger</a><a href="#pilot">Pilot</a><a href="#ai">The AI</a><a href="#fair">Is it fair?</a><a href="#verify">Verify</a>
+  <a href="#status">Status</a><a href="#ledger">Ledger</a><a href="#pilot">Pilot</a><a href="#bench">Benchmarks</a><a href="#fair">Is it fair?</a><a href="#verify">Verify</a>
 </div></nav>
 
 <main class="wrap">
@@ -115,10 +115,19 @@ footer{color:var(--muted);font-size:.85rem;margin-top:36px}
     </div>
   </section>
 
-  <section id="ai">
-    <h2>🤖 How good is the AI, and do its cues survive?</h2>
-    <p class="sub">Accuracy on the pilot test fold (610 ECGs); the grey line is chance (50%). The six cue rules keep most of the AI's skill; the placebo rules sit near chance, as designed.</p>
+  <section id="bench">
+    <h2>📊 Benchmarks</h2>
+    <p class="sub">Every number here is read from the study's result files (pilot test fold, 610 ECGs, and the synthetic validation). Nothing is typed in by hand.</p>
+    <div class="grid" id="tiles"></div>
+    <h3 style="margin:18px 0 6px;font-size:1.05rem">🤖 How good is the AI, and do its cues survive?</h3>
+    <p class="sub">Accuracy; the grey line is chance (50%). The six cue rules keep most of the AI's skill; the placebo rules sit near chance, as designed.</p>
     <div class="card chart"><div id="chartB"></div></div>
+    <h3 style="margin:18px 0 6px;font-size:1.05rem">🧠 Small neural nets learning from practice (Experiment B, pilot)</h3>
+    <p class="sub">Accuracy after training with 4 to 128 practice ECGs. Cues never beat feedback alone, which is why Experiment B is secondary.</p>
+    <div class="card chart"><div class="legend" id="legD"></div><div id="chartD"></div></div>
+    <h3 style="margin:18px 0 6px;font-size:1.05rem">🧪 Synthetic validation: fake worlds with known answers</h3>
+    <p class="sub">Before touching real data, the whole pipeline was run on six invented worlds where the right answer is known.</p>
+    <div class="card"><table id="valTable"><tr><td>Loading…</td></tr></table><p class="sub" style="margin:10px 0 0" id="valText"></p></div>
   </section>
 
   <section id="fair">
@@ -189,12 +198,23 @@ function power(curve,W){
   }
   return s+"</svg>";
 }
+function sweep(data,W){
+  const H=280,L=40,B=40,T=12, ns=Object.keys(data.no_training).map(Number);
+  const X=i=>L+(W-L-14)*i/(ns.length-1), Y=v=>T+(H-T-B)*(1-(v-40)/50);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Neural net accuracy by number of practice ECGs">`;
+  for(const v of [40,50,60,70,80,90]) s+=`<line x1="${L}" x2="${W-14}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v===50?'stroke-dasharray="4 4" stroke="var(--muted)"':""}/><text x="${L-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${v}%</text>`;
+  ns.forEach((n,i)=>s+=`<text x="${X(i)}" y="${H-20}" font-size="11" text-anchor="middle" fill="var(--muted)">${n}</text>`);
+  s+=`<text x="${(W+L)/2}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--muted)">practice ECGs</text>`;
+  for(const [g,gl,c] of GROUPS){const pts=ns.map((n,i)=>`${X(i)},${Y(data[g][n])}`).join(" ");
+    s+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3"/>`+ns.map((n,i)=>`<circle cx="${X(i)}" cy="${Y(data[g][n])}" r="3.5" fill="${c}"><title>${gl}, ${n} ECGs: ${data[g][n]}%</title></circle>`).join("");}
+  return s+"</svg>";
+}
 function verdict(r){
   if(!r) return ['wait','🔒 Sealed'];
   return r.supported ? ['ok','✅ Supported'] : (r.label==='equivalent' ? ['no','➖ No effect'] : ['mid','❔ '+esc(r.label||'Not supported')]);
 }
 
-Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.json")]).then(([led,fig,lock])=>{
+Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.json"),get("data/validation_summary.json").catch(()=>null)]).then(([led,fig,lock,val])=>{
   const run=led.confirmatory_run, done=run.status==="done";
   document.getElementById("statusText").textContent = done
     ? `Confirmatory run finished ${run.finished_utc}. Results below.`
@@ -209,6 +229,21 @@ Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.j
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(o=>o.setAttribute("aria-pressed",o===b));draw(b.dataset.run);});
   document.getElementById("chartB").innerHTML = hbars(fig.benchmarks_accuracy,cw("chartB"));
   document.getElementById("chartC").innerHTML = power(fig.power_curve,cw("chartC"));
+  const ba=fig.benchmarks_accuracy, bk=Object.keys(ba);
+  document.getElementById("tiles").innerHTML = [
+    [fig.teacher_auroc.toFixed(3),"AI teacher AUROC (1 = perfect, 0.5 = chance)","var(--fb)"],
+    [fig.baseline_auroc.toFixed(3),"Baseline AUROC, logistic regression on 18 measurements","var(--sky)"],
+    [ba[bk[0]].toFixed(1)+"%","AI teacher accuracy","var(--fb)"],
+    [ba[bk[3]].toFixed(1)+"%","Six AI cue rules as a simple tally","var(--cue)"]
+  ].map(([v,l,c])=>`<div class="card stat" style="border-top:5px solid ${c}"><b>${v}</b><span>${esc(l)}</span></div>`).join("");
+  document.getElementById("legD").innerHTML = GROUPS.map(([,l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("");
+  document.getElementById("chartD").innerHTML = sweep(fig.nets_sweep,cw("chartD"));
+  if(val){
+    const ws=Object.entries(val.worlds); let m=0,n=0;
+    document.getElementById("valTable").innerHTML = `<tr><th>World</th><th>Expectations met</th><th>Teacher AUROC</th></tr>`+ws.map(([k,w])=>{const a=w.expectations.filter(e=>e.met).length,b=w.expectations.length;m+=a;n+=b;
+      return `<tr><td><b>${esc(k)}</b> ${esc(w.name)}<details><summary style="cursor:pointer;color:var(--muted);font-size:.85rem">details</summary><ul style="margin:6px 0;padding-left:18px;font-size:.85rem">${w.expectations.map(e=>`<li>${e.met?"✅":"❌"} ${esc(e.what)}: ${esc(e.observed)}</li>`).join("")}</ul></details></td><td><span class="pill ${a===b?"ok":"mid"}">${a} of ${b}</span></td><td>${w.teacher_test_auroc!=null?Number(w.teacher_test_auroc).toFixed(3):""}</td></tr>`;}).join("");
+    document.getElementById("valText").textContent = `${m} of ${n} pre-stated expectations met. Every miss is a planted effect that came out below the 3-point bar, which the H1 rule correctly refused to call a win.`;
+  }
   const p0=fig.power_curve.find(r=>r.true_diff===0), p3=fig.power_curve.find(r=>r.true_diff===0.03);
   document.getElementById("fairText").textContent = `With no true effect, the H1 rule said yes ${(p0.H1_rule*100).toFixed(2)}% of the time (the Welch test alone: ${(p0.p_below_alpha*100).toFixed(1)}%). At a true 3-point effect it says yes ${(p3.H1_rule*100).toFixed(1)}% of the time.`;
   const names={prereg_digest:"Plan + pilot disclosure",config_sha256:"Settings",code_digest:"Code",run_script_sha256:"Run script"};

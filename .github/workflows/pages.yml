@@ -6,7 +6,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/figures/**", "prereg/LOCK.json", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/figures/**", "prereg/LOCK.json", "validation/validation_summary.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p _site/data _site/figures
           cp site/* _site/
-          cp docs/figures/figure_numbers.json prereg/LOCK.json _site/data/
+          cp docs/figures/figure_numbers.json prereg/LOCK.json validation/validation_summary.json _site/data/
           cp docs/figures/*.png _site/figures/
           (cd _site && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
       - uses: actions/configure-pages@v5
