@@ -1,5 +1,6 @@
-"""Drives a whole pretend run against a pretend Kaggle: waiting, start, resume, rate limit, problem, changed settings, finish.
-Needs no account, no network and no data."""
+"""Drives a whole pretend run against a pretend Kaggle: waiting, start, resume, rate limit, crash, problem, changed settings,
+finish, download. Needs no account, no network and no data."""
+import hashlib
 import importlib.util
 import json
 import sys
@@ -15,7 +16,7 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("drive", DRIVE)
     D = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(D)
-    K = SimpleNamespace(status="COMPLETE", quota="GPU 1.00h 29.00h", push="Kernel version 1 successfully pushed.", pushed=[], files={},
+    K = SimpleNamespace(status="COMPLETE", quota="GPU 1.00h 29.00h", push="Kernel version 1 successfully pushed.", pushed=[], log=[],
                         limited=False)
 
     def run(cmd, **kw):
@@ -33,14 +34,21 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
         return ok(K.push)
 
     monkeypatch.setattr(D, "subprocess", SimpleNamespace(run=run))
-    monkeypatch.setattr(D, "session_files", lambda n: ({k: k for k in K.files}, "log text"))
-    monkeypatch.setattr(D, "fetch", lambda url, dest: Path(dest).write_text(K.files[url]))
+    monkeypatch.setattr(D, "ask", lambda what, name: K.log)
 
-    def ended(sha, ok=True, finished=False, llm=5):
-        K.files = {"session_status.json": json.dumps({"seconds": 3700, "result": "time is up", "ok": ok, "finished": finished,
-                                                      "progress": {"nets": 12, "llm": llm, "llm_blinded": 0, "llm_blinded_helper": 7}}),
-                   "state.bin": "x", "state_sha256.txt": sha + "  state.bin",
-                   "state_meta.json": json.dumps({"reference": {"cues_sha256": "abc"}})}
+    def ended(sha, ok=True, finished=False, llm=5, again=False, result="time is up"):
+        line = "DRIVER " + json.dumps({
+            "ok": ok, "again": again, "finished": finished, "seconds": 3700, "gpu_memory_max_mib": [9000, 9000], "result": result,
+            "progress": {"nets": 12, "llm": llm, "llm_blinded": 0, "llm_blinded_helper": 7} if sha else None,
+            "state_sha256": sha, "reference": {"cues_sha256": "abc"} if sha else None}) + "\n"
+        out = lambda data: {"stream_name": "stdout", "time": 3700.5, "data": data}
+        K.log = [out("[  0s] checks\n"), out(line[:40]), {"stream_name": "stderr", "time": 3700.6, "data": "a warning\n"}, out(line[40:])]
+
+    def cut_off():
+        K.log = [{"stream_name": "stdout", "time": 5400.0, "data": "[  0s] checks\n"}]
+
+    def last():
+        return K.pushed[-1][0]["id"].split("/")[1], [x.split("/")[1] for x in K.pushed[-1][0]["kernel_sources"]]
 
     def step():
         try:
@@ -74,17 +82,29 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     K.status, K.limited = "COMPLETE", True
     assert "fewer requests" in step() and state()["step"] == "running"
     K.limited = False
-    # session 2 reads session 1's files and accepts only that run folder
+    # session 2 reads session 1's closing line and accepts only that run folder
     ended("a" * 64)
     assert step() == "ok" and state()["sessions"] == 2 and state()["expect_state"] == "a" * 64
     meta, src = K.pushed[-1]
     assert meta["id"].endswith("/ai2human-pilot-b") and meta["kernel_sources"][0].endswith("/ai2human-pilot") and "a" * 64 in src
     compile(src, "session.py", "exec")
-    # a problem stops the run until a person has looked
-    ended("b" * 64, ok=False)
-    assert step().startswith("look") and state()["step"] == "look" and step().startswith("look") and len(K.pushed) == 2
-    state(step="push")
-    assert step() == "ok" and state()["sessions"] == 3 and K.pushed[-1][0]["id"].endswith("/ai2human-pilot")
+    # session 2 crashes and Kaggle keeps nothing: the same notebook starts again from session 1's run folder, at most twice
+    for n in (3, 4):
+        cut_off()
+        assert step() == "ok" and state()["sessions"] == n and state()["expect_state"] == "a" * 64
+        assert last() == ("ai2human-pilot-b", ["ai2human-pilot"]) and state()["history"][-2]["hours"] == 1.5
+    cut_off()
+    assert step().startswith("look") and state()["step"] == "look" and step().startswith("look") and len(K.pushed) == 4
+    state(step="push", failures_in_a_row=0)
+    assert step() == "ok" and last() == ("ai2human-pilot-b", ["ai2human-pilot"])
+    # a passing problem after some saved learners: the next session goes on from the newer run folder
+    ended("b" * 64, ok=False, again=True, result="the study stopped with exit code 1")
+    assert step() == "ok" and state()["expect_state"] == "b" * 64 and last() == ("ai2human-pilot", ["ai2human-pilot-b"])
+    # a problem that will not pass stops the run at once, until a person has looked
+    ended(None, ok=False, result="MISMATCH: teachers or cues differ from session 1")
+    assert step().startswith("look: MISMATCH") and state()["step"] == "look" and len(K.pushed) == 6
+    state(step="push", failures_in_a_row=0)
+    assert step() == "ok" and state()["sessions"] == 7 and last() == ("ai2human-pilot", ["ai2human-pilot-b"])
     # the learners' settings may not change during the run
     keep = state(session_settings_sha256="other")["session_settings_sha256"]
     assert "changed during the run" in step()
@@ -92,7 +112,7 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     # the end
     ended("c" * 64, finished=True, llm=12)
     assert step() == "ok" and state()["step"] == "finished"
-    assert step() == "ok" and len(K.pushed) == 3
+    assert step() == "ok" and len(K.pushed) == 7 and state()["state_in"] == "ai2human-pilot"
     public = (log / "progress.json").read_text()
     assert json.loads(public)["learners_done"] == {"nets": 12, "llm": 12, "llm_blinded": 7}
     assert not any(w in public for w in ("acc", "auroc", "p_older", "accuracy"))
@@ -108,3 +128,24 @@ def test_real_run_waits_for_the_author(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(D, "subprocess", None)                     # any call to Kaggle would fail
     D.main()
     assert "waiting for the author's go" in capsys.readouterr().out and not list(tmp_path.iterdir())
+
+
+def test_download_of_the_finished_run_is_checked(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["drive.py", "pilot", "--log", str(tmp_path / "log"), "--keep", str(tmp_path / "keep")])
+    spec = importlib.util.spec_from_file_location("drive3", DRIVE)
+    D = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(D)
+    import requests
+    monkeypatch.setattr(D, "ask", lambda what, name: {"state.bin": "address"})
+    monkeypatch.setattr(requests, "get", lambda url, **k: SimpleNamespace(content=b"run folder", raise_for_status=lambda: None))
+    good = {**D.START, "step": "finished", "sessions": 0, "state_in": "ai2human-pilot", "expect_state": hashlib.sha256(b"run folder").hexdigest()}
+    (tmp_path / "log").mkdir()
+    (tmp_path / "log" / "driver.json").write_text(json.dumps(good))
+    D.main()
+    assert (tmp_path / "keep" / "state.bin").read_bytes() == b"run folder"
+    (tmp_path / "log" / "driver.json").write_text(json.dumps({**good, "expect_state": "0" * 64}))
+    try:
+        D.main()
+        raise AssertionError("a wrong run folder was accepted")
+    except D.Look:
+        pass

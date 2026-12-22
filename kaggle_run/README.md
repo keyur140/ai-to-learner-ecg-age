@@ -24,6 +24,7 @@ The real (confirmatory) test needs roughly 280 hours on a GPU machine. Kaggle gi
 - **Same teachers, same cues.** Each session trains the five AI teachers again from the same seeds. If the teachers or the cues are not bit-for-bit those of session 1, the session stops.
 - **A public trail.** After every session the SHA-256 of its saved data goes to the public branch [`run-log`](../../../tree/run-log), and the next session accepts only exactly that data.
 - **Same settings from start to end.** If the learner settings change during the run, it stops.
+- **Nothing gets lost.** The two notebooks take turns, and the one that holds the last good data is never started before the other one has newer data. After a crash the run goes on from the last saved learner. After three failed sessions in a row it stops, and a person has to look.
 
 ## ⚙️ Settings used for the run (`run_settings.json`)
 
@@ -33,12 +34,17 @@ The real (confirmatory) test needs roughly 280 hours on a GPU machine. Kaggle gi
 | `AI2HUMAN_KV_BUDGET_GB` | `2.0` | Documented in the registered version (default 1.5). Memory for copies of a prompt: sets how many test questions are answered at once on a 15 GB GPU. |
 | Second GPU | on | GPU 0 runs the registered command. GPU 1 computes the learners who see hidden measurement names at the same time, with the same registered function, seeds and settings. In the pilot both ways gave exactly the same answers. |
 
+## ⏸️ Pause it, or give it fewer hours
+
+- **Pause:** on GitHub, open Actions, then *kaggle-run*, and choose *Disable workflow* in the menu. A session that is already running ends normally. Choose *Enable workflow* to go on; nothing is lost.
+- **Fewer hours:** `weekly_hours` in `run_settings.json` is the most this study takes from the 30 free hours each week. This number may change during the run, because it does not touch the learners.
+
 ## 📁 Files
 
 | File | What it does |
 | --- | --- |
 | `session.py` | One Kaggle session, from the checks to the packed run folder |
-| `drive.py` | One small step: is a session running, has it ended, start the next one |
+| `drive.py` | One small step: is a session running, has it ended (it reads one closing line from the session's log), start the next one |
 | `run_settings.json` | The settings above, hours per session and per week, planned numbers of learners |
 | `models.json`, `model_files.py` | The files of the three registered models with their public fingerprints, and the script that wrote the list |
 | `upload_models.py` | Puts the two licence-gated models into *private* Kaggle datasets of the author, after checking every file |
@@ -52,6 +58,7 @@ You need a Kaggle account with free GPU hours and access to Llama 3.2 and Gemma 
 pip install kaggle==2.2.5 kagglesdk==0.1.39
 python kaggle_run/upload_models.py upload                 # once
 python kaggle_run/drive.py pilot --log my-log             # call again until it says "finished"
+python kaggle_run/drive.py pilot --log my-log --keep my-run      # then download the run folder and check it
 ```
 
 `pilot` uses folds 1-9 only. The hourly job is [`.github/workflows/kaggle-run.yml`](../.github/workflows/kaggle-run.yml).

@@ -57,11 +57,12 @@ RUNS = ("nets", "llm", "llm_blinded")
 
 
 class Stop(Exception):
-    """Ends the session with a plain message. ok=False means a person has to look."""
+    """Ends the session with a plain message. ok=False: something went wrong. again=True: it may be a passing problem
+    (network, wrong GPU type, a crash), so the driver may try once more before a person has to look."""
 
-    def __init__(self, msg, ok=False):
+    def __init__(self, msg, ok=False, again=False):
         super().__init__(msg)
-        self.ok = ok
+        self.ok, self.again = ok, again
 
 
 def note(msg):
@@ -74,7 +75,7 @@ def sh(cmd):
     note("+ " + cmd)
     r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     if r.returncode:
-        raise Stop(f"command failed (exit {r.returncode}): {cmd}\n{(r.stdout + r.stderr)[-1500:]}")
+        raise Stop(f"command failed (exit {r.returncode}): {cmd}\n{(r.stdout + r.stderr)[-1500:]}", again=True)
     return r.stdout.strip()
 
 
@@ -93,7 +94,7 @@ def check_gpus():
     names = [x.strip() for x in sh("nvidia-smi --query-gpu=name --format=csv,noheader").splitlines()]
     note(f"GPUs: {names}")
     if len(names) < 2 or any("T4" not in n for n in names):
-        raise Stop(f"needs two Tesla T4 GPUs (the teachers must be identical in every session), got {names}")
+        raise Stop(f"needs two Tesla T4 GPUs (the teachers must be identical in every session), got {names}", again=True)
 
 
 def get_code():
@@ -131,7 +132,7 @@ def get_data():
             return
         note(f"data download, try {k + 1} failed: {tail[:200]}")
         time.sleep(1 if LOCAL_TEST else min(60 * (k + 1), 300))
-    raise Stop(f"the ECG data could not be downloaded or checked:\n{tail}")
+    raise Stop(f"the ECG data could not be downloaded or checked:\n{tail}", again=True)
 
 
 def same_file(p, want):
@@ -201,7 +202,7 @@ def find_state():
     if want is None and found:
         raise Stop("a saved run is attached, but this session was told to start a new one")
     if want is not None and (not found or sha(found[0]) != want):
-        raise Stop(f"the saved run of the previous session is missing or not the expected one ({want[:16]}...)")
+        raise Stop(f"the saved run of the previous session is missing or not the expected one ({want[:16]}...)", again=True)
     return found[0] if found else None
 
 
@@ -477,7 +478,7 @@ def work(st, models_arg):
             st["finished"] = True
             return "the run is finished"
         tail = (OUT / "run_session.log").read_text(errors="replace")[-1800:]
-        raise Stop(f"the study stopped with exit code {proc.returncode}. Last lines:\n{tail}")
+        raise Stop(f"the study stopped with exit code {proc.returncode}. Last lines:\n{tail}", again=True)
 
 
 def compare(rd):
@@ -535,12 +536,21 @@ def pack(st, result, ok):
     digest = sha(OUT / "state.bin")
     (OUT / "state_sha256.txt").write_text(f"{digest}  state.bin\n")
     note(f"run folder packed: {digest[:16]}..., {(OUT / 'state.bin').stat().st_size / 1e6:.1f} MB, saved learners {progress(st)}")
+    return digest
+
+
+def last_line(st, packed):
+    """One line for drive.py, which reads only the log: counts, times and fingerprints, never a score."""
+    print("DRIVER " + json.dumps({
+        **{k: STATUS.get(k) for k in ("ok", "again", "finished", "seconds", "progress", "gpu_memory_max_mib")},
+        "result": STATUS["result"].splitlines()[0][:200], "state_sha256": packed,
+        "reference": st.get("reference") if st else None}), flush=True)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     BASE.mkdir(parents=True, exist_ok=True)
-    st, ok, result = None, False, ""
+    st, ok, again, packed, result = None, False, False, None, ""
     try:
         check_gpus()
         found = find_state()
@@ -548,7 +558,7 @@ def main():
         models, usable = usable_models()
         missing = [m for m in models if m not in usable]
         if missing and not PILOT:
-            raise Stop(f"no access to {missing}; nothing was run and no data were opened")
+            raise Stop(f"no access to {missing}; nothing was run and no data were opened", again=True)
         models_arg = ["--llm-models", *usable] if missing else []
         if missing:
             note(f"pilot without {missing}")
@@ -567,20 +577,21 @@ def main():
             except Exception as e:  # noqa: BLE001
                 STATUS["prompt_facts"] = f"failed: {type(e).__name__}: {e}"
     except Stop as e:
-        result, ok = str(e), e.ok
+        result, ok, again = str(e), e.ok, e.again
     except Exception:  # noqa: BLE001
         result = "unexpected error in the session script:\n" + traceback.format_exc()[-2500:]
     note(result)
     if st and st.get("run_dir") and (REPO / st["run_dir"]).exists() and not result.startswith(("MISMATCH", "the run was already")):
         try:
-            pack(st, result, ok)
+            packed = pack(st, result, ok)
         except Exception:  # noqa: BLE001
-            ok = False
+            ok = again = False
             note("packing failed:\n" + traceback.format_exc()[-1500:])
-    STATUS.update(result=result, ok=ok, finished=bool(st and st.get("finished")), seconds=round(time.time() - T0))
+    STATUS.update(result=result, ok=ok, again=again, finished=bool(st and st.get("finished")), seconds=round(time.time() - T0))
     if st and st.get("run_dir") and (REPO / st["run_dir"]).exists():
         STATUS["progress"] = progress(st)
     note("session " + ("ok" if ok else "NOT ok"))
+    last_line(st, packed)
     os.chdir("/")
     if not LOCAL_TEST:
         shutil.rmtree(BASE, ignore_errors=True)

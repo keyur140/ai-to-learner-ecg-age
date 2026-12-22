@@ -41,8 +41,12 @@ def session(name, before=None, **settings):
          "extra_args": ["--config", str(TMP / "small.yaml"), "--only", "llm"], **settings}
     env = {**os.environ, "AI2HUMAN_SESSION_SETTINGS": json.dumps(s), "AI2HUMAN_OUT": str(d / "out"), "AI2HUMAN_INPUT": str(d / "in"),
            "AI2HUMAN_BASE": str(d / "base"), "AI2HUMAN_LOCAL_REPO": str(ROOT), "AI2HUMAN_LOCAL_DATA": str(DATA), "OMP_NUM_THREADS": "2"}
-    subprocess.run([sys.executable, "-W", "ignore", str(ROOT / "kaggle_run/session.py")], env=env, capture_output=True)
+    r = subprocess.run([sys.executable, "-W", "ignore", str(ROOT / "kaggle_run/session.py")], env=env, capture_output=True, text=True)
     st = json.loads((d / "out" / "session_status.json").read_text())
+    line = json.loads(r.stdout.rstrip().splitlines()[-1].removeprefix("DRIVER "))          # what drive.py reads from the log
+    packed = d / "out" / "state_sha256.txt"
+    assert line["state_sha256"] == (packed.read_text().split()[0] if packed.exists() else None)
+    assert all(line[k] == st.get(k) for k in ("ok", "again", "finished", "seconds", "progress"))
     print(f"{name}: {st['result'].splitlines()[0]} | {st.get('progress')}", flush=True)
     return st
 

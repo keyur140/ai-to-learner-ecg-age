@@ -6,10 +6,12 @@
     python kaggle_run/drive.py pilot         --log <folder>     test runs on folds 1-9, sealed data stay sealed
     python kaggle_run/drive.py confirmatory  --log <folder>     the registered run; does nothing without kaggle_run/AUTHOR_GO.md
 
-If a session is running, it says so. If one has ended, it reads the session's small files and starts the next one,
-which mounts the run folder of the last session and accepts only exactly that one (SHA-256). Two private notebooks take
-turns, because a notebook can read the finished files of the other one. <folder> keeps driver.json (where the run is) and
-progress.json (public: learner COUNTS, times and fingerprints; the plan allows no interim look at outcomes).
+If a session is running, it says so. If one has ended, it reads the closing line of the session's log and starts the next
+one, which mounts the run folder of the last good session and accepts only exactly that one (SHA-256). Two private
+notebooks take turns, because a notebook can read the finished files of the other one; the one that holds the last good
+run folder is never started before the other one has a newer one. After a passing problem (a crash, no network) the
+session is started again, at most twice in a row. <folder> keeps driver.json (where the run is) and progress.json (public:
+learner COUNTS, times and fingerprints; the plan allows no interim look at outcomes).
 Exit code 0: fine, or waiting (no free GPU, weekly hours used up, too many requests). Exit code 5: a person has to look.
 """
 import argparse
@@ -33,7 +35,7 @@ UTC = dt.timezone.utc
 ap = argparse.ArgumentParser()
 ap.add_argument("mode", choices=["pilot", "confirmatory"])
 ap.add_argument("--log", required=True, type=Path, help="folder with driver.json and progress.json")
-ap.add_argument("--keep", type=Path, help="also download everything a session leaves, run folder included, to this folder")
+ap.add_argument("--keep", type=Path, help="when the run is finished: download its run folder to this folder")
 A = ap.parse_args()
 
 
@@ -57,18 +59,20 @@ def say(msg):
     print(f"{stamp()} {msg}", flush=True)
 
 
-def notebook(n):
-    return f"ai2human-{A.mode}" + ("" if n % 2 else "-b")
+def next_notebook(d):
+    """The one of the two notebooks that does not hold the last good run folder."""
+    a = f"ai2human-{A.mode}"
+    return a + "-b" if d["state_in"] == a else a
 
 
-SAVED = ("step", "sessions", "expect_state", "reference", "session_settings_sha256", "history")
+START = {"step": "push", "sessions": 0, "state_in": None, "expect_state": None, "reference": None, "failures_in_a_row": 0,
+         "session_settings_sha256": None, "history": []}
 
 
 def load():
     """Where the run is (driver.json) plus the fixed settings (run_settings.json)."""
     f = A.log / "driver.json"
-    d = {"step": "push", "sessions": 0, "expect_state": None, "reference": None, "session_settings_sha256": None, "history": [],
-         **(json.loads(f.read_text()) if f.exists() else {}), **json.loads((HERE / "run_settings.json").read_text())[A.mode]}
+    d = {**START, **(json.loads(f.read_text()) if f.exists() else {}), **json.loads((HERE / "run_settings.json").read_text())[A.mode]}
     sha = hashlib.sha256(json.dumps(d["session"], sort_keys=True).encode()).hexdigest()
     if d["sessions"] and d["session_settings_sha256"] != sha:
         raise Look("the learner settings in run_settings.json changed during the run; they must stay as in session 1")
@@ -79,7 +83,7 @@ def load():
 def save(d, message):
     """Writes where the run is, and the public progress file."""
     A.log.mkdir(parents=True, exist_ok=True)
-    (A.log / "driver.json").write_text(json.dumps({k: d[k] for k in SAVED}, indent=2) + "\n")
+    (A.log / "driver.json").write_text(json.dumps({k: d[k] for k in START}, indent=2) + "\n")
     last = next((h for h in reversed(d["history"]) if h.get("learners")), {})
     (A.log / "progress.json").write_text(json.dumps({
         "_note": "Only learner counts, times and fingerprints. The plan allows no look at results before the run has ended.",
@@ -94,70 +98,85 @@ def cli(*cmd):
     r = subprocess.run(["kaggle", *map(str, cmd)], capture_output=True, text=True)
     out = (r.stdout + r.stderr).strip()
     if "429" in out and "Too Many" in out:
-        raise Wait("Kaggle asks for fewer requests (all projects of the account share one limit)")
+        raise Wait("Kaggle asks for fewer requests right now")
     return r.returncode, out
 
 
-def running(n):
-    return bool(re.search(r"running|queued", cli("kernels", "status", f"{USER}/{notebook(n)}")[1], re.I))
+def running(name):
+    return bool(re.search(r"running|queued", cli("kernels", "status", f"{USER}/{name}")[1], re.I))
 
 
-def session_files(n):
-    """[(name, url)] and the log of the last session of a notebook, in one request."""
+def ask(what, name):
+    """One request about a notebook's last session, with the official client. what: "log" or "files"."""
     from kaggle.api.kaggle_api_extended import KaggleApi
     from kagglesdk.kernels.types.kernels_api_service import ApiListKernelSessionOutputRequest
     from requests.exceptions import HTTPError
     api = KaggleApi()
     api.authenticate()
-    with api.build_kaggle_client() as k:
-        r = ApiListKernelSessionOutputRequest()
-        r.user_name, r.kernel_slug = USER, notebook(n)
-        api._set_paging(r, 200, None)
-        try:
-            x = k.kernels.kernels_api_client.list_kernel_session_output(r)
-        except HTTPError as e:
-            if e.response is not None and e.response.status_code == 429:
-                raise Wait("Kaggle asks for fewer requests (all projects of the account share one limit)") from None
-            raise
-    return {f.file_name: f.url for f in x.files or []}, x.log or ""
+    try:
+        if what == "log":
+            return list(api.kernels_logs_stream(f"{USER}/{name}"))
+        with api.build_kaggle_client() as k:
+            r = ApiListKernelSessionOutputRequest()
+            r.user_name, r.kernel_slug = USER, name
+            api._set_paging(r, 200, None)
+            return {f.file_name: f.url for f in k.kernels.kernels_api_client.list_kernel_session_output(r).files or []}
+    except HTTPError as e:
+        code = e.response.status_code if e.response is not None else 0
+        if code == 429:
+            raise Wait("Kaggle asks for fewer requests right now") from None
+        if code == 404 and what == "log":
+            return []
+        raise
 
 
-def fetch(url, dest):
-    import requests
-    with requests.get(url, stream=True, timeout=300) as r:
-        r.raise_for_status()
-        with open(dest, "wb") as f:
-            for b in r.iter_content(1 << 20):
-                f.write(b)
+def closing_line(h):
+    """What the ended session says about itself: the last line of its log that starts with DRIVER. The log is enough;
+    listing the session's files would use a call that Kaggle sometimes refuses for hours (too many requests)."""
+    events = ask("log", h["notebook"])
+    text = "".join(e.get("data") or "" for e in events if e.get("stream_name") != "stderr")
+    lines = [x for x in text.splitlines() if x.startswith("DRIVER ")]
+    if lines:
+        return json.loads(lines[-1][len("DRIVER "):])
+    age = (now() - dt.datetime.strptime(h["started_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)).total_seconds()
+    if not text.strip() and age < 14 * 3600:
+        raise Wait("the log of the last session is not there yet")
+    return {"ok": False, "again": True, "result": "the session was cut off: its log has no closing line",
+            "seconds": max([float(e.get("time") or 0) for e in events] or [0]) or min(age, 12 * 3600)}
 
 
 def collect(d):
-    """Reads what the ended session left behind and decides what comes next."""
-    n = d["sessions"]
-    files, log = session_files(n)
-    folder = (A.keep / f"{A.mode}_session_{n:03d}") if A.keep else Path(tempfile.mkdtemp())
-    folder.mkdir(parents=True, exist_ok=True)
-    for name, url in files.items():
-        if A.keep or name in ("session_status.json", "state_meta.json", "state_sha256.txt"):
-            fetch(url, folder / Path(name).name)
-    h = d["history"][-1]
-    if "session_status.json" not in files:
-        d["step"] = "look"
-        h.update(result="no status file")
-        save(d, f"session {n} left no status file")
-        raise Look(f"end of the session's log:\n{log[-1500:]}")
-    st = json.loads((folder / "session_status.json").read_text())
+    """Reads what the ended session says and decides what comes next."""
+    n, h = d["sessions"], d["history"][-1]
+    st = closing_line(h)
     p = st.get("progress") or {}
     done = {"nets": p.get("nets", 0), "llm": p.get("llm", 0), "llm_blinded": max(p.get("llm_blinded", 0), p.get("llm_blinded_helper", 0))}
-    h.update(hours=round(st["seconds"] / 3600, 2), result=st["result"].splitlines()[0][:200], learners=done if p else None,
+    h.update(hours=round(st["seconds"] / 3600, 2), result=st["result"], learners=done if p else None,
              gpu_memory_max_mib=st.get("gpu_memory_max_mib"))
-    if "state.bin" in files:
-        h["run_folder_sha256"] = d["expect_state"] = (folder / "state_sha256.txt").read_text().split()[0]
-        d["reference"] = json.loads((folder / "state_meta.json").read_text()).get("reference")
-    d["step"] = "finished" if st.get("finished") else "push" if st.get("ok") else "look"
+    if st.get("state_sha256"):
+        h["run_folder_sha256"] = d["expect_state"] = st["state_sha256"]
+        d["state_in"], d["reference"] = h["notebook"], st["reference"]
+    d["failures_in_a_row"] = 0 if st["ok"] else d["failures_in_a_row"] + 1
+    d["step"] = ("finished" if st["ok"] and st.get("finished") else "push" if st["ok"] or (st.get("again") and d["failures_in_a_row"] < 3)
+                 else "look")
     save(d, f"session {n} ended after {h['hours']} h: {h['result']} | learners saved {h['learners']}")
     if d["step"] == "look":
         raise Look(st["result"])
+
+
+def download(d):
+    """The run folder of the finished run, checked against its fingerprint."""
+    import requests
+    A.keep.mkdir(parents=True, exist_ok=True)
+    f = A.keep / "state.bin"
+    if not f.exists() or hashlib.sha256(f.read_bytes()).hexdigest() != d["expect_state"]:
+        for name, url in ask("files", d["state_in"]).items():
+            r = requests.get(url, timeout=600)
+            r.raise_for_status()
+            (A.keep / Path(name).name).write_bytes(r.content)
+        if hashlib.sha256(f.read_bytes()).hexdigest() != d["expect_state"]:
+            raise Look("the downloaded run folder does not have the fingerprint in driver.json")
+    say(f"run folder downloaded and checked: {f} (a .tar.gz archive), SHA-256 {d['expect_state']}")
 
 
 # ------------------------------------------------------------------ hours
@@ -175,7 +194,7 @@ def hours_free(d):
 
 
 def push(d):
-    n = d["sessions"] + 1
+    n, name = d["sessions"] + 1, next_notebook(d)
     hours = hours_free(d)
     if hours < min(1.5, d["session_hours"]):
         raise Wait(f"only {max(hours, 0)} GPU hours left for this study this week")
@@ -188,10 +207,10 @@ def push(d):
     k = Path(tempfile.mkdtemp())
     (k / "session.py").write_text(src[:a] + "SETTINGS = " + pprint.pformat(final, sort_dicts=False, width=110) + "\n" + src[b:])
     (k / "kernel-metadata.json").write_text(json.dumps({
-        "id": f"{USER}/{notebook(n)}", "title": notebook(n).replace("-", " "), "code_file": "session.py", "language": "python",
+        "id": f"{USER}/{name}", "title": name.replace("-", " "), "code_file": "session.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True, "competition_sources": [],
-        "kernel_sources": [f"{USER}/{notebook(n - 1)}"] if d["expect_state"] else [], "dataset_sources": d["datasets"]}, indent=1))
-    if n > 1 and running(n):
+        "kernel_sources": [f"{USER}/{d['state_in']}"] if d["state_in"] else [], "dataset_sources": d["datasets"]}, indent=1))
+    if running(name):
         d["step"] = "look"
         save(d, "a session is running that this log does not know")
         raise Look("not starting another one")
@@ -199,7 +218,7 @@ def push(d):
     if rc or "error" in out.lower() or "successfully pushed" not in out:
         raise Wait(f"session {n} not started: {out[-200:]}")
     d["sessions"], d["step"] = n, "running"
-    d["history"].append({"session": n, "notebook": notebook(n), "started_utc": stamp(), "working_hours_allowed": hours})
+    d["history"].append({"session": n, "notebook": name, "started_utc": stamp(), "working_hours_allowed": hours})
     save(d, f"session {n} started, up to {hours} h")
     if "not valid" in out:
         say(out[-400:])
@@ -208,13 +227,13 @@ def push(d):
 def main():
     d = load()
     if d["step"] == "finished":
-        return say("the run is finished")
+        return download(d) if A.keep else say("the run is finished")
     if A.mode == "confirmatory" and not (HERE / "AUTHOR_GO.md").exists():
         return say("waiting for the author's go; nothing was started and no sealed data were opened")
     if d["step"] == "look":
-        raise Look("stopped after a problem; after it is solved, set step to push in driver.json")
+        raise Look("stopped after a problem; after it is solved, set step to push and failures_in_a_row to 0 in driver.json")
     if d["step"] == "running":
-        if running(d["sessions"]):
+        if running(d["history"][-1]["notebook"]):
             return say(f"session {d['sessions']} is running")
         collect(d)
     if d["step"] == "push":
