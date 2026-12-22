@@ -68,6 +68,8 @@ python run_study.py run
 python run_study.py verify runs/<run_id>                    # re-hash every output
 ```
 
+The author runs step c in many free Kaggle sessions. How that works, and what keeps it honest, is explained in [`kaggle_run/README.md`](kaggle_run/README.md).
+
 In this repository, files added or changed after registration (README.md, CITATION.cff, LICENSE, Dockerfile, ISSUES.md) are listed in [`OSF_REGISTRATION.md`](OSF_REGISTRATION.md), with the command to check all the others.
 
 ## 6. Every run is self-describing
