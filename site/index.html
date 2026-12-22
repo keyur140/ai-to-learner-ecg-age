@@ -48,6 +48,11 @@ h2{font-size:1.3rem;margin:0 0 4px}
 .pill.ok{background:var(--ok)} .pill.no{background:var(--no)} .pill.mid{background:var(--amber);color:#111}
 .role{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .chart svg{width:100%;height:auto;display:block}
+.bar{margin-top:12px}
+.bar div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:.92rem}
+.bar b{white-space:nowrap}
+.track{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%;border-radius:99px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin:6px 0 10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .note{border-left:4px solid var(--amber);padding:10px 14px;background:var(--card);border-radius:8px;font-size:.93rem}
@@ -92,6 +97,12 @@ footer{color:var(--muted);font-size:.85rem;margin-top:36px}
         <li class="now" id="stepRun">Confirmatory run on sealed data (needs a GPU)</li>
         <li id="stepRep">Results filled in here, good or bad</li>
       </ol>
+    </div>
+    <div class="card" id="progress" hidden style="margin-top:12px">
+      <div class="status"><span class="dot" id="pdot"></span><span id="progressText"></span></div>
+      <div id="progressBars"></div>
+      <p class="sub" style="margin:12px 0 0">Only the number of finished learners is shown. The registered plan allows no look at results before the run has ended.</p>
+      <details style="margin-top:8px"><summary style="cursor:pointer">Every session, with the fingerprint of its saved data</summary><div style="overflow-x:auto"><table id="sessionTable"></table></div></details>
     </div>
   </section>
 
@@ -214,7 +225,7 @@ function verdict(r){
   return r.supported ? ['ok','✅ Supported'] : (r.label==='equivalent' ? ['no','➖ No effect'] : ['mid','❔ '+esc(r.label||'Not supported')]);
 }
 
-Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.json"),get("data/validation_summary.json").catch(()=>null)]).then(([led,fig,lock,val])=>{
+const page=Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.json"),get("data/validation_summary.json").catch(()=>null)]).then(([led,fig,lock,val])=>{
   const run=led.confirmatory_run, done=run.status==="done";
   document.getElementById("statusText").textContent = done
     ? `Confirmatory run finished ${run.finished_utc}. Results below.`
@@ -249,6 +260,22 @@ Promise.all([get("ledger.json"),get("data/figure_numbers.json"),get("data/LOCK.j
   const names={prereg_digest:"Plan + pilot disclosure",config_sha256:"Settings",code_digest:"Code",run_script_sha256:"Run script"};
   document.getElementById("lockTable").innerHTML = `<tr><th>Locked</th><td>${esc(lock.locked_utc)} (version ${esc(lock.version)})</td></tr>`+Object.entries(names).map(([k,n])=>`<tr><th>${n}</th><td class="hash">${esc(lock[k])}</td></tr>`).join("");
 }).catch(e=>{document.getElementById("statusText").textContent="Could not load the data files ("+e.message+").";});
+
+// Live progress of the confirmatory run: counts only, written by the scheduled job to the branch run-log.
+get("https://raw.githubusercontent.com/keyur140/ai-to-learner-ecg-age/run-log/progress.json").then(p=>{
+  if(p.mode!=="confirmatory") return;
+  const names=[["llm","🤖 Language models, main run","var(--cue)"],["llm_blinded","🙈 Language models, measurement names hidden","var(--fb)"],["nets","🧠 Small neural nets","var(--scr)"]];
+  const plan=p.learners_planned, done=p.learners_done||{}, sum=o=>(o.llm||0)+(o.llm_blinded||0), pct=100*sum(done)/sum(plan);
+  const say={running:"The run is going on",push:"Waiting for the next free GPU hours",look:"Paused: the author is checking something",finished:"The run has finished"}[p.step]||p.step;
+  document.getElementById("progressText").textContent=`${say}: ${sum(done).toLocaleString("en")} of ${sum(plan).toLocaleString("en")} language-model learners finished (${pct.toFixed(1)}%)`;
+  page.then(()=>{if(p.sessions.length&&document.getElementById("stepRun").className!=="done") document.getElementById("statusText").textContent="The real test is running. Results stay closed, also for the author, until it has finished.";});
+  if(p.step==="finished") document.getElementById("pdot").style.background="var(--ok)";
+  document.getElementById("progressBars").innerHTML=names.map(([k,l,c])=>{const a=done[k]||0,b=plan[k];
+    return `<div class="bar"><div><span>${l}</span><b>${a.toLocaleString("en")} / ${b.toLocaleString("en")}</b></div><div class="track" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${a}"><i style="width:${100*a/b}%;background:${c}"></i></div></div>`;}).join("");
+  document.getElementById("sessionTable").innerHTML="<tr><th>Session</th><th>Started (UTC)</th><th>GPU hours</th><th>Main / hidden names</th><th>SHA-256 of the saved data</th></tr>"+p.sessions.slice().reverse().map(h=>{const l=h.learners||{};
+    return `<tr><td>${esc(h.session)}</td><td>${esc(h.started_utc.slice(0,16).replace("T"," "))}</td><td>${h.hours==null?"running":esc(h.hours)}</td><td>${h.learners?`${esc(l.llm)} / ${esc(l.llm_blinded)}`:""}</td><td class="hash">${esc((h.run_folder_sha256||"").slice(0,16))}</td></tr>`;}).join("");
+  document.getElementById("progress").hidden=false;
+}).catch(()=>{});
 </script>
 </body>
 </html>

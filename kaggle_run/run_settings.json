@@ -1,0 +1,16 @@
+{
+  "pilot": {
+    "planned": {"nets": 12, "llm": 12, "llm_blinded": 12},
+    "session_hours": 2.0,
+    "weekly_hours": 30,
+    "datasets": ["keyurpatel26/ai2human-llama", "keyurpatel26/ai2human-gemma"],
+    "session": {"pilot_n": 3, "env": {"AI2HUMAN_REUSE_CACHE": "0", "AI2HUMAN_KV_BUDGET_GB": "2.0"}}
+  },
+  "confirmatory": {
+    "planned": {"nets": 4008, "llm": 4008, "llm_blinded": 4008},
+    "session_hours": 11.0,
+    "weekly_hours": 30,
+    "datasets": ["keyurpatel26/ai2human-llama", "keyurpatel26/ai2human-gemma"],
+    "session": {"env": {"AI2HUMAN_REUSE_CACHE": "0", "AI2HUMAN_KV_BUDGET_GB": "2.0"}}
+  }
+}

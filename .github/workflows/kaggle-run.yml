@@ -1,0 +1,53 @@
+# Moves the confirmatory run on free Kaggle GPUs forward. Once an hour it looks whether a session has ended and, if so,
+# starts the next one. It does nothing before the author's go (kaggle_run/AUTHOR_GO.md) and without the repository secret
+# KAGGLE_API_TOKEN. It writes learner counts, times and fingerprints to the branch run-log, which the live page reads.
+# No result is read, printed or stored: the plan allows no interim look at outcomes.
+name: kaggle-run
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write        # only to add to the branch run-log
+
+concurrency:
+  group: kaggle-run
+  cancel-in-progress: false
+
+jobs:
+  step:
+    if: github.repository == 'keyur140/ai-to-learner-ecg-age'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is there anything to do?
+        id: go
+        run: |
+          if [ ! -f kaggle_run/AUTHOR_GO.md ]; then echo "Waiting for the author's go."; exit 0; fi
+          if [ -z "$KAGGLE_API_TOKEN" ]; then echo "The secret KAGGLE_API_TOKEN is missing."; exit 1; fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.go.outputs.go == 'yes'
+        with:
+          python-version: "3.13"
+      - name: One step of the run
+        if: steps.go.outputs.go == 'yes'
+        run: |
+          pip install -q kaggle==2.2.5 kagglesdk==0.1.39 requests
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin run-log; then git worktree add -q -B run-log ../run-log origin/run-log
+          else git worktree add -q --orphan -b run-log ../run-log; fi
+          rc=0; python kaggle_run/drive.py confirmatory --log ../run-log || rc=$?
+          cd ../run-log
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -q -m "$(python -c 'import json; print(json.load(open("progress.json"))["message"][:150])')"
+            git push -q origin run-log
+          fi
+          exit $rc         # 5 = a person has to look; GitHub then tells the author by email
