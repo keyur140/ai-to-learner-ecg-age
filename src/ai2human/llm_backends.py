@@ -1,8 +1,7 @@
 # AI-to-learner knowledge transfer study (ECG age)
 # Author: KEYUR SHAILESHKUMAR PATEL (ORCID: https://orcid.org/0009-0008-5261-043X)
 # MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; Independent researcher
-# Conducted independently; not an official Brunel University London project.
-# Licence: AGPL-3.0-only since 1.0.2 (this file changed for P26); the 1.0.1 version stays MIT. See LICENSING.md
+# Conducted independently; not an official Brunel University London project. Licence: MIT
 """Language-model backends. Each returns P(letter A) for a (context, question) pair.
 
 hf     : local open-source model via Hugging Face transformers (default, free)
@@ -177,9 +176,7 @@ class HFBackend(Backend):
                 n += 1
             if n >= 64:
                 if n < len(old_ids):
-                    # transformers 5.x: crop() takes the number of tokens to REMOVE, as a negative
-                    # number; a positive number raises ValueError (issue P26, fixed in 1.0.2)
-                    old.crop(n - len(old_ids))
+                    old.crop(n)
                 base, start = old, n
             else:
                 del old

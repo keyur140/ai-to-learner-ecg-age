@@ -33,11 +33,13 @@ The files fingerprinted in prereg/LOCK.json (prereg/, configs/study.yaml,
 src/ and run_study.py) still say "MIT" in their own text. Changing a single
 character would break the preregistration lock before the confirmatory run.
 These files are byte-identical to version 1.0.1, so they may still be used
-under the MIT License. Exception: in software 1.0.2 (declared deviation 1),
-src/ai2human/llm_backends.py and src/ai2human/__init__.py changed; their 1.0.2
-versions are AGPL-3.0-only, while their 1.0.1 versions stay MIT. AGPL-3.0-only applies to everything added or changed
+under the MIT License. AGPL-3.0-only applies to everything added or changed
 from this licence change onward, and to the locked files once their text is
 updated after the confirmatory run.
+
+Software 1.0.2 (15 December 2026, withdrawn on 22 December) is still in the
+repository history. Its versions of src/ai2human/llm_backends.py and
+src/ai2human/__init__.py are AGPL-3.0-only.
 
 -------------------------------------------------------------------------------
 DOCUMENTS, REPORTS, FIGURES AND DATA OUTPUTS
