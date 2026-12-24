@@ -1,6 +1,7 @@
 """The parts of session.py that protect the saved data and check the model files. No account, network, GPU or ECG data needed."""
 import hashlib
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -52,8 +53,38 @@ def test_a_cut_off_save_goes_back_to_the_last_good_one(S):
         assert items.read_bytes() == good_i and learners.read_bytes() == good_l, what
     items.write_bytes(b"x")
     (S.GOOD / "u" / "items_llm.csv").write_bytes(b"x")
-    with pytest.raises(S.Stop, match="no good copy"):
+    with pytest.raises(S.Stop, match="DAMAGED"):
         saver.repair()
+    with pytest.raises(S.Stop, match="DAMAGED: llm"):               # a damaged run folder is refused at the start
+        S.Saver(run, ("nets", "llm", "llm_blinded"), "v")
+
+
+def test_a_save_that_is_still_being_written_is_not_kept(S):
+    run, kept = S.tmp / "run", S.GOOD / "u"
+    write_run(run)
+    items, learners = run / "items_llm.csv", run / "learners_llm.csv"
+    saver = S.Saver(run, ("llm",), "u")
+    assert saver.fresh() is None and S.count(kept, "llm") == 6
+    write_run(run, learners=9)                                      # save with 9 learners; then the next save begins at once
+    whole = items.read_bytes()
+    items.write_bytes(whole[: len(whole) // 2])
+    assert saver.fresh() is None and S.count(kept, "llm") == 6 and S.consistent(kept, "llm")
+    before = {f: (f.read_bytes(), f.stat().st_mtime_ns) for f in (items, learners)}
+    saver.repair()                                                  # stopped right now: back to the 6 learners
+    assert S.count(run, "llm") == 6 and S.consistent(run, "llm")
+    for f, (content, t) in before.items():                          # not stopped: the item file is finished a moment later
+        f.write_bytes(whole if f == items else content)
+        os.utime(f, ns=(t, t))
+    assert saver.fresh() == "llm" and S.count(kept, "llm") == 9 and saver.fresh() is None
+
+
+def test_a_cut_off_first_save_starts_from_zero(S):
+    run = S.tmp / "run"
+    saver = S.Saver(run, ("llm",), "u")
+    write_run(run)
+    (run / "learners_llm.csv").unlink()                             # the item file is written first
+    saver.repair()
+    assert not list(run.iterdir()) and S.count(run, "llm") == 0 and S.consistent(run, "llm")
 
 
 def test_only_the_expected_run_folder_is_accepted(S):

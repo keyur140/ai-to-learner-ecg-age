@@ -151,9 +151,10 @@ def collect(d):
     st = closing_line(h)
     p = st.get("progress") or {}
     done = {"nets": p.get("nets", 0), "llm": p.get("llm", 0), "llm_blinded": max(p.get("llm_blinded", 0), p.get("llm_blinded_helper", 0))}
-    h.update(hours=round(st["seconds"] / 3600, 2), result=st["result"], learners=done if p else None,
+    saved = bool(st.get("state_sha256"))                 # without a saved run folder, the learners of this session are gone
+    h.update(hours=round(st["seconds"] / 3600, 2), result=st["result"], learners=done if saved else None,
              gpu_memory_max_mib=st.get("gpu_memory_max_mib"))
-    if st.get("state_sha256"):
+    if saved:
         h["run_folder_sha256"] = d["expect_state"] = st["state_sha256"]
         d["state_in"], d["reference"] = h["notebook"], st["reference"]
     d["failures_in_a_row"] = 0 if st["ok"] else d["failures_in_a_row"] + 1

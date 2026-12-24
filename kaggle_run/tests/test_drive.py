@@ -39,7 +39,7 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     def ended(sha, ok=True, finished=False, llm=5, again=False, result="time is up"):
         line = "DRIVER " + json.dumps({
             "ok": ok, "again": again, "finished": finished, "seconds": 3700, "gpu_memory_max_mib": [9000, 9000], "result": result,
-            "progress": {"nets": 12, "llm": llm, "llm_blinded": 0, "llm_blinded_helper": 7} if sha else None,
+            "progress": {"nets": 12, "llm": llm, "llm_blinded": 0, "llm_blinded_helper": 7},
             "state_sha256": sha, "reference": {"cues_sha256": "abc"} if sha else None}) + "\n"
         out = lambda data: {"stream_name": "stdout", "time": 3700.5, "data": data}
         K.log = [out("[  0s] checks\n"), out(line[:40]), {"stream_name": "stderr", "time": 3700.6, "data": "a warning\n"}, out(line[40:])]
@@ -101,11 +101,15 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     # a passing problem after some saved learners: the next session goes on from the newer run folder
     ended("b" * 64, ok=False, again=True, result="the study stopped with exit code 1")
     assert step() == "ok" and state()["expect_state"] == "b" * 64 and last() == ("ai2human-pilot", ["ai2human-pilot-b"])
+    # a session whose files were damaged saves nothing: its learners do not count, and the last good run folder stays valid
+    ended(None, ok=False, again=True, llm=9, result="DAMAGED: llm")
+    assert step() == "ok" and state()["expect_state"] == "b" * 64 and last() == ("ai2human-pilot", ["ai2human-pilot-b"])
+    assert state()["history"][-2]["learners"] is None
     # a problem that will not pass stops the run at once, until a person has looked
     ended(None, ok=False, result="MISMATCH: teachers or cues differ from session 1")
-    assert step().startswith("look: MISMATCH") and state()["step"] == "look" and len(K.pushed) == 6
+    assert step().startswith("look: MISMATCH") and state()["step"] == "look" and len(K.pushed) == 7
     state(step="push", failures_in_a_row=0)
-    assert step() == "ok" and state()["sessions"] == 7 and last() == ("ai2human-pilot", ["ai2human-pilot-b"])
+    assert step() == "ok" and state()["sessions"] == 8 and last() == ("ai2human-pilot", ["ai2human-pilot-b"])
     # the learners' settings may not change during the run
     keep = state(session_settings_sha256="other")["session_settings_sha256"]
     assert "changed during the run" in step()
@@ -113,7 +117,7 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     # the end
     ended("c" * 64, finished=True, llm=12)
     assert step() == "ok" and state()["step"] == "finished"
-    assert step() == "ok" and len(K.pushed) == 7 and state()["state_in"] == "ai2human-pilot"
+    assert step() == "ok" and len(K.pushed) == 8 and state()["state_in"] == "ai2human-pilot"
     public = (log / "progress.json").read_text()
     assert json.loads(public)["learners_done"] == {"nets": 12, "llm": 12, "llm_blinded": 7}
     assert not any(w in public for w in ("acc", "auroc", "p_older", "accuracy"))

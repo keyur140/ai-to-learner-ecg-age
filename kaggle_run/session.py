@@ -260,42 +260,46 @@ def consistent(folder, name):
         n = I.groupby(["condition", "learner", "test"]).size().unstack(fill_value=0)
         same = all(n[t].nunique() == 1 and n[t].iloc[0] > 0 for t in ("pre", "post", "delayed")) and (n["transfer"] > 0).all()
         return bool(same) and set(n.index) == set(zip(L["condition"], L["learner"]))
-    except Exception as e:  # noqa: BLE001  (a half-written file)
-        note(f"{name}: cannot read the saved files ({type(e).__name__})")
+    except Exception:  # noqa: BLE001  (a half-written file)
         return False
 
 
 class Saver:
-    """Follows one process: notices each save, keeps a copy of the last complete pair of files."""
+    """Follows one process: notices each save and keeps a copy of the last complete one. The process may already be writing
+    the next save while its files are copied, so a copy counts only after it has been read back and is complete."""
 
     def __init__(self, folder, names, tag):
         self.folder, self.names, self.tag = folder, names, tag
-        self.seen = {n: self._t(n) for n in names}
+        self.seen = dict.fromkeys(names, 0)
         for n in names:                      # what the previous session saved
-            if self.seen[n]:
-                self._keep(n)
+            if self._t(n) and not self._keep(n):
+                raise Stop(f"DAMAGED: {n}: the saved files of the previous session are not complete", again=True)
+            self.seen[n] = self._t(n)
 
     def _t(self, name):
         p = pair(self.folder, name)[0]
         return p.stat().st_mtime_ns if p.exists() else 0
 
     def _keep(self, name):
-        dst = GOOD / self.tag
-        dst.mkdir(parents=True, exist_ok=True)
+        new, good = GOOD / "new", GOOD / self.tag
+        shutil.rmtree(new, ignore_errors=True)
+        new.mkdir(parents=True)
+        good.mkdir(parents=True, exist_ok=True)
         for p in pair(self.folder, name):
             if p.exists():
-                shutil.copy2(p, dst / p.name)
+                shutil.copy2(p, new / p.name)
+        if not consistent(new, name):
+            return False
+        for p in new.iterdir():
+            os.replace(p, good / p.name)
+        return True
 
     def fresh(self):
-        """Name of the run that was saved just now (its learner file is written last), or None."""
+        """Name of the run that was saved just now, or None."""
         for n in self.names:
             t = self._t(n)
-            if t != self.seen[n]:
-                time.sleep(0.7)
-                if self._t(n) != t:          # still being written
-                    return None
+            if t != self.seen[n] and self._keep(n):
                 self.seen[n] = t
-                self._keep(n)
                 return n
         return None
 
@@ -304,13 +308,15 @@ class Saver:
         for n in self.names:
             if consistent(self.folder, n):
                 continue
-            if (GOOD / self.tag / f"learners_{n}.csv").exists() and consistent(GOOD / self.tag, n):
-                for p in pair(GOOD / self.tag, n):
-                    if p.exists():
-                        shutil.copy2(p, self.folder / p.name)
-                note(f"{n}: the last save was cut off; went back to the save before it ({count(self.folder, n)} learners)")
-            else:
-                raise Stop(f"{n}: saved files are damaged and there is no good copy")
+            for p in pair(self.folder, n):
+                good = GOOD / self.tag / p.name
+                if good.exists():
+                    shutil.copy2(good, p)
+                else:                        # cut off during the very first save
+                    p.unlink(missing_ok=True)
+            if not consistent(self.folder, n):
+                raise Stop(f"DAMAGED: {n}: neither the saved files nor their copy are complete", again=True)
+            note(f"{n}: the last save was cut off; went back to the save before it ({count(self.folder, n)} learners)")
 
 
 def kill(proc):
@@ -400,9 +406,9 @@ def work(st, models_arg):
         cmd += (["--pilot", str(per)] if PILOT else []) + models_arg
         cmd += ["--resume", st["run_dir"]] if st["run_dir"] else []
         before = set(os.listdir("runs")) if Path("runs").exists() else set()
+        saver = Saver(rd, RUNS, "run") if rd is not None else None
         t_start = time.time()
         proc = start(cmd, 0 if SETTINGS["second_gpu"] and not LOCAL_TEST else None, "run_session.log")
-        saver = Saver(rd, RUNS, "run") if rd is not None else None
         helper = helper_saver = helper_end = None
         checked = handed_over = time_up = False
         saves, t_mem = STATUS.setdefault("saves", []), 0
@@ -586,7 +592,8 @@ def main():
     except Exception:  # noqa: BLE001
         result = "unexpected error in the session script:\n" + traceback.format_exc()[-2500:]
     note(result)
-    if st and st.get("run_dir") and (REPO / st["run_dir"]).exists() and not result.startswith(("MISMATCH", "the run was already")):
+    keep_out = ("MISMATCH", "DAMAGED", "the run was already")        # then the last good run folder stays the valid one
+    if st and st.get("run_dir") and (REPO / st["run_dir"]).exists() and not result.startswith(keep_out):
         try:
             packed = pack(st, result, ok)
         except Exception:  # noqa: BLE001
