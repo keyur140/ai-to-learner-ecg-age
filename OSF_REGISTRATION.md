@@ -38,6 +38,30 @@ All five were checked after archiving: the SHA-256 on OSF matches the local file
 - Before submitting, the draft was read back from OSF and checked: 91 of 91 checks passed. These covered every answer, the tick boxes, the required fields, the file hashes, the lock fingerprints, the absence of any email, and draft status.
 - After submitting, the registration was read back: every answer is identical to the plan.
 
+## Updates posted on the registration
+
+OSF keeps every version of the registration, so the original answers stay visible. Both updates were written before any confirmatory data were opened.
+
+| Submitted | What it says |
+| --- | --- |
+| 2026-12-18 | Deviation 1: a one-line code fix, software 1.0.2 |
+| 2026-12-22 | Deviation 1 is withdrawn: the confirmatory run uses the registered software 1.0.1, unchanged |
+
 ## Note on this repository after registration
 
-After registration, files were only added or edited outside the locked set: `README.md`, `CITATION.cff`, this file, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.zenodo.json`, `.github/` and `docs/wiki/`, `docs/RELEASE_NOTES_v1.0.1.md`, `ISSUES.md` (new rows only, from P26), and for software 1.0.2 (declared deviation 1, see `DEVIATIONS.md`): `src/ai2human/llm_backends.py` (one line), `src/ai2human/__init__.py` (version), `tests/test_pipeline.py` (one new test), `prereg/LOCK.json` (new code fingerprint; plan, settings and run-script fingerprints unchanged; the registered lock is kept as `freeze_audit/LOCK_v1.0.1_registered.json`), `CHANGELOG.md`, `DECISIONS.md`, `DEVIATIONS.md`, `LICENSE`, `LICENSING.md`, `COMMERCIAL.md`, `Dockerfile` (licence change to AGPL-3.0 on 2026-12-04; the registered version stays MIT). Every other file matches `PACKAGE_SHA256SUMS.txt`, which describes the registered package `ai2human_v1.0.1.zip`. To check them: `grep -v -e ./README.md -e ./CITATION.cff -e ./LICENSE -e ./Dockerfile -e ./ISSUES.md -e ./CHANGELOG.md -e ./DECISIONS.md -e ./DEVIATIONS.md -e ./prereg/LOCK.json -e ./src/ai2human/__init__.py -e ./src/ai2human/llm_backends.py -e ./tests/test_pipeline.py PACKAGE_SHA256SUMS.txt | sha256sum -c`. The automatic `lock` check confirms on every push that the locked files are unchanged.
+The locked files (`prereg/`, `configs/study.yaml`, `src/` and `run_study.py`) are byte-identical to the registered version. From 18 December 2026 the main branch held software 1.0.2 for a few days. That version is withdrawn (see `DEVIATIONS.md`), and no confirmatory run used it.
+
+After registration, these files were added or edited:
+
+- Documents: `README.md`, `ISSUES.md`, `DECISIONS.md`, `DEVIATIONS.md`, `CHANGELOG.md`, `CITATION.cff`, `REPRODUCE.md`, `NOTICE.md`, this file, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `docs/RELEASE_NOTES_v1.0.1.md` and `docs/wiki/`
+- Licence change to AGPL-3.0 on 2026-12-04 (the registered version stays MIT): `LICENSE`, `LICENSING.md`, `COMMERCIAL.md`, `Dockerfile`
+- Automatic checks and the live results page: `.github/`, `.zenodo.json`, `scripts/check_repro_docs.py`, `tests/test_registered_setting.py`, `site/`
+- Copies of locks: `freeze_audit/LOCK_v1.0.1_registered.json` (the registered lock) and `freeze_audit/LOCK_v1.0.2_withdrawn.json`
+
+Every other file matches `PACKAGE_SHA256SUMS.txt`, which describes the registered package `ai2human_v1.0.1.zip`. To check them:
+
+```bash
+grep -v -e ./README.md -e ./CITATION.cff -e ./LICENSE -e ./Dockerfile -e ./ISSUES.md -e ./CHANGELOG.md -e ./DECISIONS.md -e ./DEVIATIONS.md PACKAGE_SHA256SUMS.txt | sha256sum -c
+```
+
+The automatic `lock` check confirms on every push that the locked files match `prereg/LOCK.json`.
