@@ -8,7 +8,8 @@
 #
 # One session:
 #   1. checks: two T4 GPUs, code fingerprint, every learner model file against its public fingerprint
-#      (nothing is opened before that). The two licence-gated models come from private Kaggle datasets
+#      (nothing is opened before that). The two licence-gated models are attached to the notebook: Kaggle's own copies,
+#      or private datasets of the author
 #   2. restores the run folder of the previous session
 #   3. GPU 0 runs the registered command. GPU 1 (optional helper) computes the blinded-label learners with the
 #      same registered function, seeds and settings, so both runs move forward at the same time
@@ -147,14 +148,18 @@ def prepare_model(m, spec):
     """Puts the registered files of one learner model where the study's loader looks for them (the normal Hugging Face
     download folder) and checks every file. Returns None, or what is wrong."""
     folder = HF / "hub" / ("models--" + m.replace("/", "--")) / "snapshots" / spec["revision"]
-    if spec["prefix"]:                                      # licence-gated: private Kaggle dataset
+    if spec["prefix"]:                                      # licence-gated: attached to the notebook
         folder.mkdir(parents=True, exist_ok=True)
-        for name in spec["files"]:
-            src = sorted(INPUT.rglob(spec["prefix"] + name)) if INPUT.exists() else []
-            if not src:
-                return f"{name} is not attached"
-            if not (folder / name).exists():
-                os.symlink(src[0], folder / name)
+        here = spec["kaggle_model"].split("/", 1)[1]        # part of the path under which Kaggle attaches its own copy
+        for name, want in spec["files"].items():
+            found = [p for p in sorted(INPUT.rglob("*" + name)) if p.name == spec["prefix"] + name
+                     or p.name == name and here in p.as_posix()] if INPUT.exists() else []
+            src = next((p for p in found if same_file(p, want)), None)
+            if src is None:
+                return f"{name} " + ("differs from the registered revision" if found else "is not attached")
+            (folder / name).unlink(missing_ok=True)
+            os.symlink(src, folder / name)
+        return None
     else:                                                   # open: straight from Hugging Face
         code = ("import sys; from huggingface_hub import snapshot_download as d; "
                 "d(sys.argv[1], revision=sys.argv[2], allow_patterns=sys.argv[3:])")

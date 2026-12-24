@@ -75,6 +75,7 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     assert step() == "ok" and state()["step"] == "running" and state()["sessions"] == 1
     meta, src = K.pushed[-1]
     assert meta["id"].endswith("/ai2human-pilot") and meta["kernel_sources"] == [] and meta["is_private"] is True
+    assert [m.split("/")[1] for m in meta["model_sources"]] == ["llama-3.2", "gemma-2"]
     assert "'expect_state': None" in src and "'mode': 'pilot'" in src
     # still running, then a rate limit: nothing is started twice, nothing is lost
     K.status = "RUNNING"

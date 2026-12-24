@@ -74,7 +74,7 @@ def test_model_files_are_checked_byte_by_byte(S):
     d = S.tmp / "in" / "ai2human-gemma"
     (d / "gemma__config.json").write_bytes(small)
     (d / "gemma__model.safetensors").write_bytes(large)
-    spec = {"revision": "abc", "prefix": "gemma__",
+    spec = {"revision": "abc", "prefix": "gemma__", "kaggle_model": "google/gemma-2/transformers/gemma-2-2b-it/2",
             "files": {"config.json": hashlib.sha1(b"blob %d\0" % len(small) + small).hexdigest(),     # as git and Hugging Face do
                       "model.safetensors": hashlib.sha256(large).hexdigest()}}
     assert S.prepare_model(M, spec) is None
@@ -84,3 +84,11 @@ def test_model_files_are_checked_byte_by_byte(S):
     assert "model.safetensors" in S.prepare_model(M, spec)
     (d / "gemma__model.safetensors").unlink()
     assert "not attached" in S.prepare_model(M, spec)
+    # the missing file from Kaggle's own copy; another model's file with the same name is never used
+    other, own = (S.tmp / "in" / "models" / x for x in ("metaresearch/llama-3.2/transformers/3b-instruct/1", spec["kaggle_model"]))
+    for folder_, content in ((other, large), (own, large[:-1] + b"X")):
+        folder_.mkdir(parents=True)
+        (folder_ / "model.safetensors").write_bytes(content)
+    assert "model.safetensors differs" in S.prepare_model(M, spec)
+    (own / "model.safetensors").write_bytes(large)
+    assert S.prepare_model(M, spec) is None and (folder / "model.safetensors").resolve() == own / "model.safetensors"

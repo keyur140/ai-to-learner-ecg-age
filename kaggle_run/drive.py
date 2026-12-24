@@ -202,14 +202,16 @@ def push(d):
     a, b = src.index("SETTINGS = {"), src.index('if os.environ.get("AI2HUMAN_SESSION_SETTINGS")')
     ns = {}
     exec(src[a:b], ns)
+    models = json.loads((HERE / "models.json").read_text())
     final = {**ns["SETTINGS"], **d["session"], "mode": A.mode, "budget_hours": hours, "expect_state": d["expect_state"],
-             "models": json.loads((HERE / "models.json").read_text())}
+             "models": models}
     k = Path(tempfile.mkdtemp())
     (k / "session.py").write_text(src[:a] + "SETTINGS = " + pprint.pformat(final, sort_dicts=False, width=110) + "\n" + src[b:])
     (k / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{USER}/{name}", "title": name.replace("-", " "), "code_file": "session.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True, "competition_sources": [],
-        "kernel_sources": [f"{USER}/{d['state_in']}"] if d["state_in"] else [], "dataset_sources": d["datasets"]}, indent=1))
+        "kernel_sources": [f"{USER}/{d['state_in']}"] if d["state_in"] else [], "dataset_sources": d["datasets"],
+        "model_sources": [m["kaggle_model"] for m in models.values() if m["kaggle_model"]]}, indent=1))
     if running(name):
         d["step"] = "look"
         save(d, "a session is running that this log does not know")

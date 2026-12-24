@@ -47,16 +47,15 @@ The real (confirmatory) test needs roughly 280 hours on a GPU machine. Kaggle gi
 | `drive.py` | One small step: is a session running, has it ended (it reads one closing line from the session's log), start the next one |
 | `run_settings.json` | The settings above, hours per session and per week, planned numbers of learners |
 | `models.json`, `model_files.py` | The files of the three registered models with their public fingerprints, and the script that wrote the list |
-| `upload_models.py` | Puts the two licence-gated models into *private* Kaggle datasets of the author, after checking every file |
+| `upload_models.py` | Only if Kaggle's own copies of the two licence-gated models cannot be used: puts them into *private* datasets of the author, after checking every file |
 | `tests/` | A whole pretend run (no account needed), and rehearsals with fake learners: stop, resume, damaged files |
 
 ## 🔁 Run it yourself
 
-You need a Kaggle account with free GPU hours and access to Llama 3.2 and Gemma 2 on Hugging Face. Change the account name in `drive.py` and `upload_models.py`, then:
+You need a Kaggle account with free GPU hours and access to [Gemma 2](https://www.kaggle.com/models/google/gemma-2) and [Llama 3.2](https://www.kaggle.com/models/metaresearch/llama-3.2) on Kaggle. Change the account name in `drive.py`, then:
 
 ```bash
 pip install kaggle==2.2.5 kagglesdk==0.1.39
-python kaggle_run/upload_models.py upload                 # once
 python kaggle_run/drive.py pilot --log my-log             # call again until it says "finished"
 python kaggle_run/drive.py pilot --log my-log --keep my-run      # then download the run folder and check it
 ```
