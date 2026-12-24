@@ -280,7 +280,7 @@ only by declaring it: `--allow-deviation "reason"`; the reason is printed in the
 
 ### Run times
 
-Measured in the exploratory pilot on **4 CPU cores, no GPU** (ISSUES.md P21). GPU times were not measured.
+Measured in the exploratory pilot on **4 CPU cores, no GPU** (ISSUES.md P21) and in pilot mode on a free **Kaggle GPU (two Tesla T4)**.
 
 | Step | Measured on 4 CPU cores | Full study on the same CPU |
 | --- | --- | --- |
@@ -289,7 +289,18 @@ Measured in the exploratory pilot on **4 CPU cores, no GPU** (ISSUES.md P21). GP
 | Experiment B | about 5 s per net | about 6 hours (4,008 nets) |
 | Experiment A, Qwen2.5-3B | about 3 min per no-training learner; about 11 min per learner with a lesson | not practical (8,016 learners): use a GPU |
 
-A language-model learner with a lesson reads prompts of about 9,000 to 12,000 tokens. Memory: about 13 GB of RAM on CPU for a 3B model. Two settings bound memory if needed: `AI2HUMAN_PREFILL_CHUNK` (tokens per chunk, default 1024) and `AI2HUMAN_KV_BUDGET_GB` (default 1.5).
+On the Kaggle machine (registered code 1.0.1 with `AI2HUMAN_REUSE_CACHE=0`, 22 December 2026):
+
+| Step | Measured on two Tesla T4 |
+| --- | --- |
+| Reading the ECGs, five teachers, cues | about 6 min |
+| Experiment B | about 2 s per net |
+| Experiment A, main run (GPU 0), Qwen2.5-3B | 2.3 min per no-training learner; 4.8 min per learner with a lesson |
+| Experiment A, blinded run (GPU 1, at the same time), Qwen2.5-3B | 2.0 min per no-training learner; 4.3 min per learner with a lesson |
+
+At this speed the full study needs about 280 hours on that machine. Llama and Gemma have not been timed yet.
+
+In the main run, a language-model learner with a lesson reads prompts of about 7,100 to 9,300 tokens, depending on the model and the test; the blinded run's prompts are shorter (exact counts: ISSUES.md P31). Memory: about 13 GB of RAM on CPU for a 3B model. Two settings bound memory if needed: `AI2HUMAN_PREFILL_CHUNK` (tokens per chunk, default 1024) and `AI2HUMAN_KV_BUDGET_GB` (default 1.5).
 
 Results are saved after every language-model learner, so an interrupted run loses at most one learner; continue with `--resume`.
 
