@@ -2,7 +2,13 @@
 
 *AI-to-learner knowledge transfer study (ECG age). Author: KEYUR SHAILESHKUMAR PATEL (ORCID https://orcid.org/0009-0008-5261-043X).*
 
-## 1.0.2 (2026-12-15): prompt-cache fix for transformers 5.x (declared deviation)
+## Back to 1.0.1 (2026-12-22): software 1.0.2 is withdrawn
+
+- P29, D22: the registered 1.0.1 code runs on a free 15 GB GPU with a setting it already documents, `AI2HUMAN_REUSE_CACHE=0`, so deviation 1 is withdrawn. The confirmatory run uses the registered code, unchanged.
+- `src/`, `prereg/LOCK.json` and `tests/test_pipeline.py` are byte-identical to version 1.0.1 again. The 1.0.2 lock is kept in `freeze_audit/LOCK_v1.0.2_withdrawn.json`.
+- New test `tests/test_registered_setting.py`: on small stand-ins for all three model types, the registered code with this setting never switches to full passes and gives the same answers as one plain pass.
+
+## 1.0.2 (2026-12-15): prompt-cache fix for transformers 5.x (declared deviation, withdrawn on 2026-12-22)
 
 - P26: `llm_backends._prefill` called `DynamicCache.crop(n)` with a positive number. The locked transformers 5.20.2 accepts only a negative number (tokens to remove), so the call raised, the prompt cache switched off, and the plain fallback asked for about 30 GB of GPU memory on a 15 GB Tesla T4. Now `crop(n - len(old_ids))`, which keeps the same first `n` tokens. Found in a GPU test on Kaggle in pilot mode (folds 1-9); with the fix, 24 Qwen2.5-3B learners ran on a T4 with no memory errors and the built-in check matched cache and plain path exactly (difference 0.0000).
 - New test `test_prefix_cache_reuse_crops_to_common_prefix` (tiny random Qwen2 model, nothing downloaded): a reused, cropped cache equals a fresh one.
