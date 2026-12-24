@@ -56,6 +56,7 @@ After registration, these files were added or edited:
 - Documents: `README.md`, `ISSUES.md`, `DECISIONS.md`, `DEVIATIONS.md`, `CHANGELOG.md`, `CITATION.cff`, `REPRODUCE.md`, `NOTICE.md`, this file, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `docs/RELEASE_NOTES_v1.0.1.md` and `docs/wiki/`
 - Licence change to AGPL-3.0 on 2026-12-04 (the registered version stays MIT): `LICENSE`, `LICENSING.md`, `COMMERCIAL.md`, `Dockerfile`
 - Automatic checks and the live results page: `.github/`, `.zenodo.json`, `scripts/check_repro_docs.py`, `tests/test_registered_setting.py`, `site/`
+- The scripts that carry the run from one free Kaggle session to the next; they download the registered code and do not change it: `kaggle_run/`
 - Copies of locks: `freeze_audit/LOCK_v1.0.1_registered.json` (the registered lock) and `freeze_audit/LOCK_v1.0.2_withdrawn.json`
 
 Every other file matches `PACKAGE_SHA256SUMS.txt`, which describes the registered package `ai2human_v1.0.1.zip`. To check them:

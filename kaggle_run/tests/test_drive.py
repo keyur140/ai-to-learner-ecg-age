@@ -75,7 +75,7 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     assert step() == "ok" and state()["step"] == "running" and state()["sessions"] == 1
     meta, src = K.pushed[-1]
     assert meta["id"].endswith("/ai2human-pilot") and meta["kernel_sources"] == [] and meta["is_private"] is True
-    assert [m.split("/")[1] for m in meta["model_sources"]] == ["llama-3.2", "gemma-2"]
+    assert [x.split("/")[1] for x in meta["dataset_sources"]] == ["ai2human-llama", "ai2human-gemma"] and meta["model_sources"] == []
     assert "'expect_state': None" in src and "'mode': 'pilot'" in src
     # still running, then a rate limit: nothing is started twice, nothing is lost
     K.status = "RUNNING"
@@ -117,6 +117,24 @@ def test_whole_pretend_run(tmp_path, monkeypatch):
     public = (log / "progress.json").read_text()
     assert json.loads(public)["learners_done"] == {"nets": 12, "llm": 12, "llm_blinded": 7}
     assert not any(w in public for w in ("acc", "auroc", "p_older", "accuracy"))
+
+
+def test_a_model_without_a_private_dataset_comes_from_kaggle(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["drive.py", "pilot", "--log", str(tmp_path / "log")])
+    spec = importlib.util.spec_from_file_location("drive4", DRIVE)
+    D = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(D)
+    pushed = []
+
+    def run(cmd, **kw):
+        if cmd[1:3] == ["kernels", "push"]:
+            pushed.append(json.loads((Path(cmd[4]) / "kernel-metadata.json").read_text()))
+        return SimpleNamespace(returncode=0, stdout="Kernel version 1 successfully pushed.", stderr="")
+
+    monkeypatch.setattr(D, "subprocess", SimpleNamespace(run=run))
+    for datasets, from_kaggle in (([], ["llama-3.2", "gemma-2"]), (["me/ai2human-llama"], ["gemma-2"])):
+        D.push({**D.START, "history": [], "session": {}, "datasets": datasets, "session_hours": 2, "weekly_hours": 30, "planned": {}})
+        assert [m.split("/")[1] for m in pushed[-1]["model_sources"]] == from_kaggle and pushed[-1]["dataset_sources"] == datasets
 
 
 def test_real_run_waits_for_the_author(tmp_path, monkeypatch, capsys):

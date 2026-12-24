@@ -3,23 +3,32 @@
     python upload_models.py check     only shows whether Hugging Face gives access
     python upload_models.py upload    downloads the registered files, checks every fingerprint, uploads, deletes the local copy
 
-Access comes from the author's own Hugging Face account (licences accepted there). This script never sees the token:
-the cloud environment adds it to requests to huggingface.co. The datasets stay private, nothing is passed on to others.
+Access comes from the author's own Hugging Face account (licences accepted there). In the author's cloud environment this
+script never sees the token, because the environment adds it to requests to huggingface.co; elsewhere, set HF_TOKEN.
+The datasets stay private, nothing is passed on to others.
 """
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
 USER = "keyurpatel26"
 NAMES = {"llama__": "ai2human-llama", "gemma__": "ai2human-gemma"}
 
 
+def curl(*args):
+    """Calls curl. HF_TOKEN, if set, goes in through stdin, so it never shows in a process list; curl sends it only to
+    huggingface.co, not to the storage server that huggingface.co points to."""
+    conf = f'header = "Authorization: Bearer {os.environ["HF_TOKEN"]}"\n' if os.environ.get("HF_TOKEN") else ""
+    return subprocess.run(["curl", "-K", "-", "-s", "-S", "-L", *map(str, args)], input=conf, capture_output=True, text=True)
+
+
 def digest(p, like):
-    import hashlib
+    """Fingerprint as Hugging Face publishes it: SHA-256 for large files, git blob SHA-1 for small ones."""
     if len(like) == 64:
         h = hashlib.sha256()
         with open(p, "rb") as f:
@@ -35,17 +44,16 @@ def url(m, spec, f):
 
 
 def access(m, spec):
-    r = subprocess.run(["curl", "-s", "-L", "-m", "60", "-o", "/dev/null", "-w", "%{http_code}", url(m, spec, "config.json")],
-                       capture_output=True, text=True)
-    return r.stdout.strip()
+    return curl("--retry", 3, "-m", 60, "-o", "/dev/null", "-w", "%{http_code}", url(m, spec, "config.json")).stdout.strip()
 
 
 models = {m: s for m, s in json.loads((HERE / "models.json").read_text()).items() if s["prefix"]}
 codes = {m: access(m, s) for m, s in models.items()}
 for m, c in codes.items():
     print(f"{m}: {'access ok' if c == '200' else 'NO access (HTTP ' + c + ')'}")
+everything = all(c == "200" for c in codes.values())
 if sys.argv[1] != "upload":
-    sys.exit(0 if all(c == "200" for c in codes.values()) else 3)
+    sys.exit(0 if everything else 3)
 
 for m, spec in models.items():
     if codes[m] != "200":
@@ -61,9 +69,9 @@ for m, spec in models.items():
         for _ in range(4):
             if p.exists() and digest(p, want) == want:
                 break
-            subprocess.run(["curl", "-s", "-S", "-L", "-C", "-", "--retry", "5", "--retry-delay", "5", "-o", str(p), url(m, spec, f)])
-            if p.exists() and digest(p, want) != want and p.stat().st_size < 1 << 20:
-                p.unlink()                      # an error page, not the file
+            r = curl("-f", "-C", "-", "--retry", 5, "--retry-delay", 5, "-o", p, url(m, spec, f))      # goes on after a cut
+            if r.returncode:
+                print(f"  {f}: {r.stderr.strip()[-200:]}", flush=True)
         if not p.exists() or digest(p, want) != want:
             sys.exit(f"{m}/{f}: could not be downloaded or is not the registered file")
         print(f"  {f}: is the registered file", flush=True)
@@ -75,3 +83,4 @@ for m, spec in models.items():
     if r.returncode or "error" in out.lower():
         sys.exit("upload failed; run again, the checked files are kept")
     shutil.rmtree(d)
+sys.exit(0 if everything else 3)

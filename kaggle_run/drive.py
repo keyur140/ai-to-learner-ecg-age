@@ -205,13 +205,14 @@ def push(d):
     models = json.loads((HERE / "models.json").read_text())
     final = {**ns["SETTINGS"], **d["session"], "mode": A.mode, "budget_hours": hours, "expect_state": d["expect_state"],
              "models": models}
+    own = {x.rsplit("-", 1)[-1] + "__" for x in d["datasets"]}        # models in the author's private datasets; the others: Kaggle's copy
     k = Path(tempfile.mkdtemp())
     (k / "session.py").write_text(src[:a] + "SETTINGS = " + pprint.pformat(final, sort_dicts=False, width=110) + "\n" + src[b:])
     (k / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{USER}/{name}", "title": name.replace("-", " "), "code_file": "session.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True, "competition_sources": [],
         "kernel_sources": [f"{USER}/{d['state_in']}"] if d["state_in"] else [], "dataset_sources": d["datasets"],
-        "model_sources": [m["kaggle_model"] for m in models.values() if m["kaggle_model"]]}, indent=1))
+        "model_sources": [m["kaggle_model"] for m in models.values() if m["kaggle_model"] and m["prefix"] not in own]}, indent=1))
     if running(name):
         d["step"] = "look"
         save(d, "a session is running that this log does not know")

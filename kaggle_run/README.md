@@ -47,17 +47,20 @@ The real (confirmatory) test needs roughly 280 hours on a GPU machine. Kaggle gi
 | `drive.py` | One small step: is a session running, has it ended (it reads one closing line from the session's log), start the next one |
 | `run_settings.json` | The settings above, hours per session and per week, planned numbers of learners |
 | `models.json`, `model_files.py` | The files of the three registered models with their public fingerprints, and the script that wrote the list |
-| `upload_models.py` | Only if Kaggle's own copies of the two licence-gated models cannot be used: puts them into *private* datasets of the author, after checking every file |
+| `upload_models.py` | Puts the two licence-gated models into *private* datasets of the author, after checking every file against `models.json` |
 | `tests/` | A whole pretend run (no account needed), and rehearsals with fake learners: stop, resume, damaged files |
 
 ## 🔁 Run it yourself
 
-You need a Kaggle account with free GPU hours and access to [Gemma 2](https://www.kaggle.com/models/google/gemma-2) and [Llama 3.2](https://www.kaggle.com/models/metaresearch/llama-3.2) on Kaggle. Change the account name in `drive.py`, then:
+You need a Kaggle account with free GPU hours, and a Hugging Face account that has accepted the licences of [Llama 3.2 3B Instruct](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct) and [Gemma 2 2B](https://huggingface.co/google/gemma-2-2b-it). Change the account name in `drive.py`, `upload_models.py` and `run_settings.json`, then:
 
 ```bash
 pip install kaggle==2.2.5 kagglesdk==0.1.39
+HF_TOKEN=... python kaggle_run/upload_models.py upload    # once: both models as private datasets, every file checked
 python kaggle_run/drive.py pilot --log my-log             # call again until it says "finished"
 python kaggle_run/drive.py pilot --log my-log --keep my-run      # then download the run folder and check it
 ```
+
+Kaggle's own copies of the two models work as well, if Kaggle gives you access to [Llama 3.2](https://www.kaggle.com/models/metaresearch/llama-3.2) and [Gemma 2](https://www.kaggle.com/models/google/gemma-2): leave the dataset out of `run_settings.json`. Every file is checked in the same way.
 
 `pilot` uses folds 1-9 only. The hourly job is [`.github/workflows/kaggle-run.yml`](../.github/workflows/kaggle-run.yml).
