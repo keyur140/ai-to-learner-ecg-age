@@ -42,10 +42,10 @@ All five were checked after archiving: the SHA-256 on OSF matches the local file
 
 OSF keeps every version of the registration, so the original answers stay visible. Both updates were written before any confirmatory data were opened.
 
-| Submitted | What it says |
-| --- | --- |
-| 2026-12-18 | Deviation 1: a one-line code fix, software 1.0.2 |
-| 2026-12-22 | Deviation 1 is withdrawn: the confirmatory run uses the registered software 1.0.1, unchanged |
+| Submitted | Public since | What it says |
+| --- | --- | --- |
+| 2026-12-18 | 2026-12-21 | Deviation 1: a one-line code fix, software 1.0.2 |
+| 2026-12-22 | 2026-12-25 | Deviation 1 is withdrawn: the confirmatory run uses the registered software 1.0.1, unchanged |
 
 ## Note on this repository after registration
 
