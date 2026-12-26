@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:D55E00,50:CC79A7,100:6C5CE7&height=150&section=header&text=AI-to-learner%3A%20ECG%20age&fontColor=ffffff&fontSize=44&desc=Can%20a%20learner%20pick%20up%20a%20skill%20it%20never%20had%2C%20from%20cues%20pulled%20out%20of%20an%20AI%3F&descSize=15&descAlignY=72" alt="AI-to-learner: ECG age" width="100%"/>
+  <img src="https://raw.githubusercontent.com/keyur140/keyur140/main/assets/kp26-banner.png" alt="KP26 Research Lab — Keyur Patel" width="720"></p> <p align="center"><img src="https://capsule-render.vercel.app/api?type=waving&color=0:D55E00,50:CC79A7,100:6C5CE7&height=150&section=header&text=AI-to-learner%3A%20ECG%20age&fontColor=ffffff&fontSize=44&desc=Can%20a%20learner%20pick%20up%20a%20skill%20it%20never%20had%2C%20from%20cues%20pulled%20out%20of%20an%20AI%3F&descSize=15&descAlignY=72" alt="AI-to-learner: ECG age" width="100%"/>
 </p>
 
 <div align="center">
